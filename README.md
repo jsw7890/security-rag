@@ -56,6 +56,15 @@ config.yaml         경로, 청크 크기, 모델명
 
 `_구버전` 폴더, `보기용` 문서, PNG는 받지 않는다.
 
+## 검증 스크립트
+
+```bash
+.venv/bin/python scripts/verify_phase0.py
+.venv/bin/python -m src.registry --write   # out/registry/doc_registry.json
+```
+
+Phase 0·1 통과는 위가 모두 성공(exit 0)일 때다.
+
 ## 이후 명령
 
-Phase 1 이후 스크립트는 통과 기준을 채운 뒤에 추가한다. 임베딩 모델 `BAAI/bge-m3`는 Phase 4에서 처음 받는다. 유료 API는 쓰지 않는다.
+Phase 2부터는 PDF 40종이 갖춰진 뒤 진행한다. 임베딩 모델 `BAAI/bge-m3`는 Phase 4에서 처음 받는다. 유료 API는 쓰지 않는다.
