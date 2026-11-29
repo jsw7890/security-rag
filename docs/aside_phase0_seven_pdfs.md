@@ -30,12 +30,11 @@ _구버전 폴더는 열지 마.
 ## 완료 확인 (PowerShell)
 
 ```powershell
-cd path\to\security-rag
-.\.venv\Scripts\python.exe scripts\verify_phase0.py
-.\.venv\Scripts\python.exe -m src.registry --write
+cd C:\Users\hitea\Desktop\취업_포트폴리오\security-rag
+.\scripts\aside_phase0_verify.ps1
 ```
 
-둘 다 exit code 0이면 Phase 0·1 통과.
+또는 Cloud VM으로 7개를 **이 채팅에 PDF 첨부**하거나 VM `data/pdf/`에 복사한 뒤 에이전트가 `verify_phase0.py` 재실행.
 
 ## Cloud VM과 동기화
 
