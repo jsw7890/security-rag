@@ -42,3 +42,16 @@
 2. 통과 시 Phase 2(추출) 시작
 
 Aside 절차: `docs/aside_phase0_seven_pdfs.md`
+
+## 2026-11-29 — 감독 Aside 조각 업로드 (지시 #1)
+
+| 항목 | 결과 |
+|---|---|
+| VM 전역 `find … p*.part*of*.bin` | **0건** (9MB+ `.bin`도 0건) |
+| `data/parts/` 수신 | 없음 |
+| p05·p06·p13·p15·p23·p28 합치기 | **미수행** (조각 미도착) |
+| p33 | 다음 메시지 대기 |
+| `verify_phase0.py` | 여전히 33/40 BLOCKED |
+
+조각 수신 후: `scripts/reassemble_pdf_parts.sh` → 검증 → 지시 #4 Phase 2 착수 **계획만** 보고.
+업로드 경로: `docs/pdf_parts_upload.md`
