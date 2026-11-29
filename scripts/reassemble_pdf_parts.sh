@@ -40,13 +40,12 @@ for id in "${!EXPECT[@]}"; do
   cat "${parts[@]}" > "$dest"
   size=$(stat -c%s "$dest")
   exp=${EXPECT[$id]}
-  head_ok=$(head -c 5 "$dest" | od -An -tx1 | tr -d ' \n')
   if [[ "$size" -ne "$exp" ]]; then
     echo "SIZE_MISMATCH p${id} got=$size expected=$exp parts=${#parts[@]}"
     continue
   fi
-  if [[ "$head_ok" != "25504446" ]]; then
-    echo "HEADER_FAIL p${id} magic=$head_ok"
+  if ! head -c 5 "$dest" | grep -q '%PDF-'; then
+    echo "HEADER_FAIL p${id}"
     continue
   fi
   echo "OK p${id} -> $dest size=$size parts=${#parts[@]}"
