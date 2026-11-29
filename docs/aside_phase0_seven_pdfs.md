@@ -1,15 +1,15 @@
 # Aside — Phase 0 미수신 PDF 7개 받기
 
-**대상 PC**: Windows (Google Drive 로그인·Aside 사용 가능한 환경)
+**대상 PC**: Windows — **Aside 웹브라우저** 설치됨(상웅님 로컬). Google Drive 로그인된 Aside/Chrome에서 실행.
 
 **목표 폴더** (계획서 기준, 둘 중 실제 쓰는 쪽):
 
-- `Desktop\취업_포트폴리오\security-rag\data\pdf\`
-- 또는 이 Cloud 저장소 클론의 `data\pdf\`
+- **권장**: `C:\Users\hitea\Desktop\취업_포트폴리오\security-rag\data\pdf\`
+- self-hosted worker (`ax-automation-shared`) 클론 경로의 `data\pdf\` (동일 파일명)
 
 **드라이브 폴더**: [정보보호](https://drive.google.com/drive/folders/1wSpMLAdoUWq4kjQ25hGfPqoooUMAuvy0)
 
-## Aside에 붙여 넣을 작업 문장
+## Aside 웹브라우저에 붙여 넣을 작업 문장
 
 ```
 구글 드라이브 '정보보호' 폴더에서 아래 파일 7개만 다운로드해서
