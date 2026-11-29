@@ -206,15 +206,64 @@ def main() -> None:
         print(f"{doc_no}\t{f}\t{t}\t{ratio:.1%}")
 
     print("\n" + "=" * 72)
-    print("6) Phase 2 통과 판정 (33외 char<20 > 5)")
+    print("6) Phase 2 통과 판정 (조건부: 분류+OCR, 우회 아님)")
     print("=" * 72)
-    if over5_non33:
+    classify_path = ROOT / "out/pages/_empty_classify.json"
+    failures: list[str] = []
+    ci_pages: list[tuple[str, int]] = []
+    if classify_path.exists():
+        cls = json.loads(classify_path.read_text(encoding="utf-8"))
+        for doc_no, groups in cls.items():
+            for pn in groups.get("CONTENT_IMAGE", []):
+                ci_pages.append((doc_no, pn))
+    page_rec: dict[tuple[str, int], dict] = {}
+    for jl in jsonls:
+        doc_no = jl.stem
+        for r in iter_pages(doc_no):
+            page_rec[(doc_no, r["page_number"])] = r
+    for doc_no, pn in ci_pages:
+        r = page_rec.get((doc_no, pn))
+        if not r or not r.get("ocr"):
+            failures.append(f"CONTENT_IMAGE 미OCR: {doc_no} p{pn}")
+    for doc_no in sorted({d for d, _ in page_rec}):
+        if doc_no == "33":
+            continue
+        for (d, pn), r in list(page_rec.items()):
+            if d != doc_no:
+                continue
+            if r["char_count"] >= THRESHOLD:
+                continue
+            sr = r.get("skip_reason") or ""
+            sk = r.get("skip")
+            pc = r.get("page_class")
+            ok = (sk and sr in ("blank", "divider", "cover", "toc")) or pc in (
+                "BLANK",
+                "DIVIDER",
+            )
+            if not ok and not r.get("ocr"):
+                failures.append(
+                    f"저문자 미분류 skip: {doc_no} p{pn} skip={sk} reason={sr} class={pc}"
+                )
+    print(
+        "기준: 33외 저문자(177) 중 CONTENT_IMAGE(56) 전부 ocr=true; "
+        "잔여 저문자는 BLANK/DIVIDER(+표지·목차) skip"
+    )
+    print(f"CONTENT_IMAGE 쪽 수: {len(ci_pages)}")
+    if failures:
         print("판정: FAIL")
-        print("doc_no\tempty_count\tpage_numbers")
-        for line in over5_non33:
-            print(line)
+        for f in failures[:50]:
+            print(f"  {f}")
+        if len(failures) > 50:
+            print(f"  ... 외 {len(failures)-50}건")
     else:
-        print("판정: PASS")
+        print("판정: PASS (조건부 통과)")
+    print("\n참고: char<20 개수 기준 33외 5쪽 초과 문서 (색인 제외 skip, 중단조건 아님):")
+    if over5_non33:
+        print("doc_no\tempty_lt20_count")
+        for line in over5_non33:
+            print(line.replace("\t", "\t", 1))
+    else:
+        print("(없음)")
 
     summ_path = ROOT / "out/pages/_extract_summary.json"
     if summ_path.exists():

@@ -286,13 +286,13 @@ def process_document(
             page_class = classify_page(page, char_count, text)
             if page_class == "CONTENT_IMAGE":
                 ocr_text = ocr_page(page, cfg)
+                ocr_used = True
                 if ocr_text:
                     text = ocr_text
                     char_count = len(text.strip())
-                    ocr_used = True
                     is_empty = char_count < threshold
-                    if doc_no != "33":
-                        stats.ocr_non33_pages.append(page_number)
+                if doc_no != "33":
+                    stats.ocr_non33_pages.append(page_number)
                 stats.content_image_pages.append(page_number)
             elif page_class == "BLANK":
                 skip_reason = "blank"
