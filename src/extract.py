@@ -1,4 +1,4 @@
-"""Phase 2 — 쪽별 PDF 텍스트 추출·정리·33번 OCR."""
+"""Phase 2 — 쪽별 PDF 텍스트 추출·정리·OCR(33+CONTENT_IMAGE)."""
 
 from __future__ import annotations
 
@@ -14,6 +14,8 @@ from typing import Any
 
 import pymupdf
 import yaml
+
+from src.page_classify import PageClass, classify_page
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -34,7 +36,9 @@ class DocStats:
     total_chars: int = 0
     empty_pages: int = 0
     ocr_pages: int = 0
+    ocr_non33_pages: list[int] = field(default_factory=list)
     skip_ranges: list[str] = field(default_factory=list)
+    content_image_pages: list[int] = field(default_factory=list)
 
 
 def load_config() -> dict[str, Any]:
@@ -51,24 +55,101 @@ def empty_threshold(cfg: dict) -> int:
     return int(cfg["chunk"]["empty_page_max_chars"])
 
 
-def read_page_label(page: pymupdf.Page, page_number: int, doc_type: str) -> str:
-    """인쇄 쪽번호. 추정 금지 — 못 읽으면 빈 문자열."""
+def read_pdf_page_label(page: pymupdf.Page, page_number: int) -> str:
     try:
         lab = page.get_label()
         if lab and str(lab).strip() and str(lab) != str(page_number):
             return str(lab).strip()
     except Exception:
         pass
-    text = page.get_text()
-    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-    for line in reversed(lines[-12:]):
-        if doc_type == "①":
-            m = LAW_FOOTER_RE.search(line)
-            if m:
-                return m.group(1)
-        if re.fullmatch(r"\d{1,4}", line):
-            return line
     return ""
+
+
+def _parse_bottom_line(line: str, doc_type: str) -> int | None:
+    if doc_type == "①":
+        m = LAW_FOOTER_RE.search(line)
+        if m:
+            return int(m.group(1))
+    if re.fullmatch(r"\d{1,4}", line):
+        return int(line)
+    return None
+
+
+def read_bottom_printed_number(page: pymupdf.Page, doc_type: str) -> int | None:
+    """본문 하단 인쇄 쪽번호 후보만 읽는다. 실패 시 None."""
+    rect = page.rect
+    band = pymupdf.Rect(rect.x0, rect.y1 * 0.86, rect.x1, rect.y1)
+    text = page.get_textbox(band) or ""
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    for line in reversed(lines[-8:]):
+        v = _parse_bottom_line(line, doc_type)
+        if v is not None:
+            return v
+    full = page.get_text()
+    lines = [ln.strip() for ln in full.splitlines() if ln.strip()]
+    for line in reversed(lines[-15:]):
+        v = _parse_bottom_line(line, doc_type)
+        if v is not None:
+            return v
+    return None
+
+
+def apply_consistent_page_labels(records: list[dict], doc_type: str) -> None:
+    """오프셋이 연속 구간에서 일정할 때만 빈 page_label을 채운다."""
+    candidates: list[tuple[int, int]] = []
+    for rec in records:
+        pn = rec["page_number"]
+        if rec.get("page_label"):
+            continue
+        bot = rec.get("_bottom_label")
+        if bot is not None:
+            candidates.append((pn, bot))
+
+    if not candidates:
+        return
+
+    i = 0
+    while i < len(candidates):
+        pn0, lab0 = candidates[i]
+        offset = pn0 - lab0
+        j = i + 1
+        while j < len(candidates):
+            pn, lab = candidates[j]
+            if pn != candidates[j - 1][0] + 1 or pn - lab != offset:
+                break
+            j += 1
+        run_len = j - i
+        if run_len >= 3:
+            for k in range(i, j):
+                pn, lab = candidates[k]
+                for rec in records:
+                    if rec["page_number"] == pn and not rec.get("page_label"):
+                        rec["page_label"] = str(lab)
+        i = j
+
+    # PDF get_label()·하단 숫자로 이미 채운 쪽도 오프셋에 참여
+    known: list[tuple[int, int]] = []
+    for rec in records:
+        pl = str(rec.get("page_label") or "").strip()
+        if pl.isdigit():
+            known.append((rec["page_number"], int(pl)))
+    known.sort()
+    i = 0
+    while i < len(known):
+        pn0, lab0 = known[i]
+        offset = pn0 - lab0
+        j = i + 1
+        while j < len(known):
+            pn, lab = known[j]
+            if pn != known[j - 1][0] + 1 or pn - lab != offset:
+                break
+            j += 1
+        if j - i >= 3:
+            for pn in range(known[i][0], known[j - 1][0] + 1):
+                for rec in records:
+                    if rec["page_number"] == pn and not rec.get("page_label"):
+                        rec["page_label"] = str(pn - offset)
+        i = j
 
 
 def clean_law_lines(text: str) -> str:
@@ -84,7 +165,6 @@ def clean_law_lines(text: str) -> str:
 
 def clean_doc11_line(line: str) -> str:
     line = line.rstrip()
-    # 줄 끝에만 붙은 세로 탭 한 글자(공백·구두점 뒤)만 제거 — 본문 단어 끝글자는 보존
     if len(line) >= 2 and line[-1] in VERT_TAB_TAIL and line[-2] in " \t,.·)）」】":
         line = line[:-1]
     return line
@@ -101,17 +181,17 @@ def clean_doc11_text(text: str) -> str:
     return "\n".join(out)
 
 
-def should_skip_page(
+def structural_skip(
     page_number: int, page_count: int, char_count: int, text: str
-) -> bool:
+) -> tuple[bool, str | None]:
     t = text.strip()
     if char_count < 12 and page_number <= 3:
-        return True
+        return True, "cover"
     if char_count < 12 and page_number >= page_count - 2:
-        return True
+        return True, "cover"
     if char_count < 40 and page_number <= 5 and "목차" in t[:80]:
-        return True
-    return False
+        return True, "toc"
+    return False, None
 
 
 def ocr_page(page: pymupdf.Page, cfg: dict) -> str:
@@ -179,57 +259,93 @@ def process_document(
     stats.pages = doc.page_count
     out_path = pages_dir / f"{doc_no}.jsonl"
     skip_pages: list[int] = []
+    records: list[dict] = []
 
-    with open(out_path, "w", encoding="utf-8") as fout:
-        for i in range(doc.page_count):
-            page = doc.load_page(i)
-            page_number = i + 1
-            raw_text = page.get_text()
-            text = raw_text
-            ocr_used = False
+    for i in range(doc.page_count):
+        page = doc.load_page(i)
+        page_number = i + 1
+        raw_text = page.get_text()
+        text = raw_text
+        ocr_used = False
+        page_class: PageClass | None = None
+        skip_reason: str | None = None
 
-            if doc_type == "①":
-                text = clean_law_lines(text)
-            if doc_no == "11":
-                if collect_samples is not None and page_number == 91:
-                    collect_samples["before"] = text[:2500]
-                text = clean_doc11_text(text)
-                if collect_samples is not None and page_number == 91:
-                    collect_samples["after"] = text[:2500]
+        if doc_type == "①":
+            text = clean_law_lines(text)
+        if doc_no == "11":
+            if collect_samples is not None and page_number == 91:
+                collect_samples["before"] = text[:2500]
+            text = clean_doc11_text(text)
+            if collect_samples is not None and page_number == 91:
+                collect_samples["after"] = text[:2500]
 
-            char_count = len(text.strip())
-            is_empty = char_count < threshold
+        char_count = len(text.strip())
+        is_empty = char_count < threshold
 
-            if doc_no == "33" and is_empty:
+        if is_empty:
+            page_class = classify_page(page, char_count, text)
+            if page_class == "CONTENT_IMAGE":
                 ocr_text = ocr_page(page, cfg)
                 if ocr_text:
                     text = ocr_text
                     char_count = len(text.strip())
                     ocr_used = True
                     is_empty = char_count < threshold
+                    if doc_no != "33":
+                        stats.ocr_non33_pages.append(page_number)
+                stats.content_image_pages.append(page_number)
+            elif page_class == "BLANK":
+                skip_reason = "blank"
+            elif page_class == "DIVIDER":
+                skip_reason = "divider"
 
-            page_label = read_page_label(page, page_number, doc_type)
-            skip = should_skip_page(page_number, doc.page_count, char_count, text)
-            # 가이드/간지: 본문 추출이 거의 없는 쪽은 색인 제외(통과 기준 — 33번 OCR 쪽 제외)
-            if doc_no != "33" and char_count < threshold:
-                skip = True
-            if skip:
-                skip_pages.append(page_number)
+        if doc_no == "33" and is_empty and not ocr_used:
+            ocr_text = ocr_page(page, cfg)
+            if ocr_text:
+                text = ocr_text
+                char_count = len(text.strip())
+                ocr_used = True
+                is_empty = char_count < threshold
 
-            record = {
+        page_label = read_pdf_page_label(page, page_number)
+        bottom_label = read_bottom_printed_number(page, doc_type)
+        struct_skip, struct_reason = structural_skip(
+            page_number, doc.page_count, char_count, text
+        )
+        skip = False
+        if struct_skip:
+            skip = True
+            skip_reason = struct_reason or skip_reason
+        elif skip_reason in ("blank", "divider"):
+            skip = True
+
+        if skip:
+            skip_pages.append(page_number)
+
+        records.append(
+            {
                 "page_number": page_number,
                 "page_label": page_label,
+                "_bottom_label": bottom_label,
                 "text": text,
                 "char_count": char_count,
                 "ocr": ocr_used,
                 "skip": skip,
+                "skip_reason": skip_reason if skip else None,
+                "page_class": page_class,
             }
-            fout.write(json.dumps(record, ensure_ascii=False) + "\n")
+        )
 
-            stats.total_chars += char_count
-            if is_empty and not ocr_used and not skip:
+    apply_consistent_page_labels(records, doc_type)
+
+    with open(out_path, "w", encoding="utf-8") as fout:
+        for rec in records:
+            rec.pop("_bottom_label", None)
+            fout.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            stats.total_chars += rec["char_count"]
+            if rec["char_count"] < threshold:
                 stats.empty_pages += 1
-            if ocr_used:
+            if rec["ocr"]:
                 stats.ocr_pages += 1
 
     doc.close()
@@ -263,6 +379,7 @@ def main() -> int:
     all_stats: list[DocStats] = []
     samples_11: dict = {}
     abort_reasons: list[str] = []
+    ocr_non33_total: list[dict] = []
 
     for entry in targets:
         if entry.get("index_source"):
@@ -274,9 +391,13 @@ def main() -> int:
             collect_samples=samples_11 if entry["doc_no"] == "11" else None,
         )
         all_stats.append(st)
+        if st.ocr_non33_pages:
+            ocr_non33_total.append(
+                {"doc_no": st.doc_no, "pages": st.ocr_non33_pages}
+            )
         if entry["doc_no"] != "33" and st.empty_pages > 5:
             abort_reasons.append(
-                f"doc {entry['doc_no']}: 빈 쪽 {st.empty_pages} (>5)"
+                f"doc {entry['doc_no']}: 빈 쪽 {st.empty_pages} (>5, skip 무관)"
             )
 
     summary_path = pages_dir / "_extract_summary.json"
@@ -286,6 +407,7 @@ def main() -> int:
                 "stats": [s.__dict__ for s in all_stats],
                 "samples_11_p91": samples_11,
                 "abort_reasons": abort_reasons,
+                "plan_deviation_ocr_non33": ocr_non33_total,
             },
             f,
             ensure_ascii=False,

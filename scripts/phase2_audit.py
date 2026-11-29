@@ -79,7 +79,9 @@ def main() -> None:
         )
         rows.append((doc_no, len(empty_nums)))
         if doc_no != "33" and len(empty_nums) > 5:
-            over5_non33.append(f"{doc_no}: {len(empty_nums)} pages -> {nums}")
+            over5_non33.append(
+                f"{doc_no}\t{len(empty_nums)}\t{nums}"
+            )
 
     print("\n--- 33번 외 빈쪽(skip포함) > 5 ---")
     if over5_non33:
@@ -156,8 +158,8 @@ def main() -> None:
     if m:
         print(m.group(0)[:1200])
     extra = """
-    # 추가 규칙 (process_document 내부):
-    # - doc_no != \"33\" 이고 char_count < threshold 이면 skip=True (간지·저문자 쪽 색인 제외)
+    # skip_reason: cover | toc | blank | divider (BLANK/DIVIDER 분류만 skip)
+    # 33번 외 CONTENT_IMAGE → Tesseract 300dpi OCR (계획서 예외)
     """
     print(extra)
 
@@ -197,13 +199,33 @@ def main() -> None:
         pages = list(iter_pages(doc_no))
         filled = sum(1 for r in pages if str(r.get("page_label", "")).strip())
         label_stats.append((filled / len(pages) if pages else 0, doc_no, filled, len(pages)))
-    label_stats.sort(reverse=True)
-    print("\npage_label 채움 비율 TOP 3:")
-    for ratio, doc_no, f, t in label_stats[:3]:
-        print(f"  {doc_no}: {f}/{t} = {ratio:.1%}")
-    print("BOTTOM 3:")
-    for ratio, doc_no, f, t in label_stats[-3:]:
-        print(f"  {doc_no}: {f}/{t} = {ratio:.1%}")
+    label_stats.sort(key=lambda x: x[1])
+    print("\npage_label 채움 비율 문서별 전체:")
+    print("doc_no\tfilled\ttotal\tpct")
+    for ratio, doc_no, f, t in label_stats:
+        print(f"{doc_no}\t{f}\t{t}\t{ratio:.1%}")
+
+    print("\n" + "=" * 72)
+    print("6) Phase 2 통과 판정 (33외 char<20 > 5)")
+    print("=" * 72)
+    if over5_non33:
+        print("판정: FAIL")
+        print("doc_no\tempty_count\tpage_numbers")
+        for line in over5_non33:
+            print(line)
+    else:
+        print("판정: PASS")
+
+    summ_path = ROOT / "out/pages/_extract_summary.json"
+    if summ_path.exists():
+        summ = json.loads(summ_path.read_text(encoding="utf-8"))
+        dev = summ.get("plan_deviation_ocr_non33") or []
+        print("\n계획서 대비 변경 — 33번 외 OCR:")
+        if dev:
+            for item in dev:
+                print(f"  doc {item['doc_no']}: {item['pages']}")
+        else:
+            print("  (없음)")
 
 
 if __name__ == "__main__":
