@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 
 from src.chunk_common import (
-    ANNEX_HEAD_RE,
     ARTICLE_HEAD_RE,
     LAW_DOCS,
     base_chunk_fields,
@@ -21,6 +20,7 @@ from src.chunk_common import (
     registry_by_no,
     write_doc_chunks,
 )
+from src.chunk_split import LAW_SPLIT_TOK, split_annex_text, split_with_header
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -28,7 +28,9 @@ ARTICLE_START = re.compile(
     r"(?:^|\n)(제\d+조(?:의\d+)?\s*\([^)]+\)|[【\[]별표[^\]\】]*[\]】]?|별표\s*\d+(?:의\d+)?(?=\s|[\n\(]))"
 )
 HANG_SPLIT = re.compile(r"(?=(?:①|②|③|④|⑤|⑥|⑦|⑧|⑨|⑩|⑪|⑫|⑬|⑭|⑮))")
-TOKEN_SPLIT = 1200
+TOKEN_SPLIT = LAW_SPLIT_TOK
+DOC35_EFF_RE = re.compile(r"\[?시행일\s*:\s*2027\s*\.\s*4\s*\.\s*1\s*\.?\s*\]?")
+DOC35_NOTE = "일부 조항 2027.4.1 시행(조항 미특정)"
 
 DOC_NOTES = {
     "29": "부칙 일부 누락",
@@ -101,27 +103,30 @@ def chunk_law_doc(entry: dict) -> list[dict]:
         body = block[len(head_line) :].strip() if "\n" in block else ""
         is_annex = "별표" in head_line[:20]
         chunk_type = "annex" if is_annex else "article"
-        splits = (
-            [(head_line, body)]
-            if is_annex
-            else split_long_article(head_line, body)
-        )
-        for head, bdy in splits:
+        if is_annex:
+            text_pieces = split_annex_text(head_line, body, TOKEN_SPLIT)
+        else:
+            splits = split_long_article(head_line, body)
+            text_pieces = [
+                p
+                for head, bdy in splits
+                for p in split_with_header(head, bdy, TOKEN_SPLIT)
+            ]
+        for full_text in text_pieces:
+            head = full_text.split("\n", 1)[0]
+            bdy = full_text.split("\n", 1)[-1] if "\n" in full_text else ""
             hang = hang_in_chunk(bdy)
             article_no = parse_article_no(head, hang)
-            body_text = bdy
-            full_text = f"{head}\n{body_text}".strip()
-            if approx_tokens(full_text) <= TOKEN_SPLIT:
-                pass
             pn, plab = page_at_offset(index, start)
             note = doc_note
-            eff = doc_eff
-            if doc_no == "35" and re.search(r"2027\s*[\.\s]\s*4\s*[\.\s]\s*1", block):
-                eff = "2027-04-01"
-            elif doc_no == "35" and not eff:
-                note = (note or "") + (
-                    "" if note else ""
-                ) or "일부 조항 2027.4.1 시행(조항 미특정)"
+            eff = None
+            if doc_no == "35":
+                if DOC35_EFF_RE.search(full_text):
+                    eff = "2027-04-01"
+                elif seq == 1:
+                    note = (
+                        f"{doc_note}; {DOC35_NOTE}" if doc_note else DOC35_NOTE
+                    )
             fields = base_chunk_fields(entry, seq)
             chunk = {
                 **fields,
@@ -131,7 +136,7 @@ def chunk_law_doc(entry: dict) -> list[dict]:
                 "article_no": article_no,
                 "chunk_type": chunk_type,
                 "text": full_text,
-                "tokens": approx_tokens(full_text),
+                "tokens": count_tokens(full_text),
                 "last_amended": latest_amended(full_text),
                 "effective_date": eff,
                 "note": note,

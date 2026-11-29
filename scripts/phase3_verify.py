@@ -15,15 +15,15 @@ from src.chunk_common import (  # noqa: E402
     ANNEX_DOC_EXPECTED,
     CITATION_RULE,
     LAW_DOCS,
+    ITEM_DOCS,
     REQUIRED_FIELDS,
     REQUIRED_LAW_ITEM,
     count_tokens,
     registry_by_no,
 )
+from src.law_chunk_validate import law_chunk_end_ok, law_chunk_start_ok, self_test  # noqa: E402
 
 CHUNK_PATH = ROOT / "out/chunks/chunks.jsonl"
-LAW_START = re.compile(r"^(제\d+조|\[?별표)")
-MID_END = re.compile(r"(하여야|있으며|다음|및|또는|에서)\s*$")
 
 
 def load_chunks() -> list[dict]:
@@ -89,13 +89,20 @@ def main() -> None:
     for ch in chunks:
         if ch["doc_no"] not in LAW_DOCS:
             continue
-        t = (ch.get("text") or "").lstrip()[:240]
-        if not LAW_START.match(t) and "제" not in t[:80]:
-            bad_law.append(ch["chunk_id"])
+        t = ch.get("text") or ""
+        if not law_chunk_start_ok(t):
+            bad_law.append(ch["chunk_id"] + ":start")
+        if ch.get("chunk_type") == "article" and not law_chunk_end_ok(t):
+            bad_law.append(ch["chunk_id"] + ":end")
     ok_law = len(bad_law) == 0
     results.append(
         ("조문 중간 절단·무시작 0", ok_law, f"issues={bad_law[:10]}")
     )
+    st = self_test()
+    print("\n조문 검사 자체 테스트 (law_chunk_validate.self_test):")
+    print("case\tpass\tissues")
+    for name, ok, issues in st:
+        print(f"{name}\t{ok}\t{issues}")
 
     annex_counts: dict[str, int] = defaultdict(int)
     for ch in chunks:
@@ -119,21 +126,36 @@ def main() -> None:
     results.append(("20번 키워드 4종", ok20, str(found)))
 
     d35 = [c for c in chunks if c["doc_no"] == "35"]
-    has_2027 = any(
-        c.get("effective_date") == "2027-04-01"
-        or (c.get("note") and "2027" in c["note"])
-        for c in d35
-    )
+    eff35 = [c for c in d35 if c.get("effective_date") == "2027-04-01"]
+    note35 = sum(1 for c in d35 if c.get("note") and "2027" in c["note"])
+    has_2027 = len(eff35) >= 1 or note35 >= 1
     results.append(
-        ("35번 2027-04-01", has_2027, f"chunks={len(d35)}")
+        (
+            "35번 2027-04-01",
+            has_2027 and len(eff35) <= 5,
+            f"total={len(d35)} eff_chunks={len(eff35)} note_chunks={note35}",
+        )
     )
 
     over1500 = [
         (c["chunk_id"], c.get("tokens") or count_tokens(c["text"]))
         for c in chunks
-        if (c.get("tokens") or 0) > 1500
+        if (c.get("tokens") or count_tokens(c["text"])) > 1500
     ]
-    over1500 = sorted(over1500, key=lambda x: -x[1])[:80]
+    over1500 = sorted(over1500, key=lambda x: -x[1])
+    over_item_law = [
+        x
+        for x in over1500
+        if any(
+            c["chunk_id"] == x[0]
+            and (
+                c["doc_no"] in LAW_DOCS
+                or c["doc_no"] in ITEM_DOCS
+                or c.get("chunk_type") in ("article", "item", "annex")
+            )
+            for c in chunks
+        )
+    ]
 
     print("\nO/X 결과:")
     print("criterion\tOK\tdetail")
@@ -149,6 +171,7 @@ def main() -> None:
     for cid, tk in over1500:
         print(f"{cid}\t{tk}")
     print("total_over1500:", len(over1500))
+    print("item/law_over1500:", len(over_item_law))
 
     by_doc = Counter(c["doc_no"] for c in chunks)
     print("\n문서별 청크 수:")

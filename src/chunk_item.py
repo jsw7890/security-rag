@@ -10,13 +10,14 @@ from pathlib import Path
 from src.chunk_common import (
     ITEM_DOCS,
     base_chunk_fields,
-    approx_tokens,
+    count_tokens,
     load_active_pages,
     page_at_offset,
     pages_to_marked_text,
     registry_by_no,
     write_doc_chunks,
 )
+from src.chunk_split import ITEM_SPLIT_TOK, split_with_header
 
 ITEM_PATTERNS: dict[str, re.Pattern[str]] = {
     "11": re.compile(r"(?:^|\n)(\d\.\d\.\d)\s+([^\n]{3,80})"),
@@ -66,27 +67,28 @@ def chunk_item_doc(entry: dict) -> list[dict]:
         end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         block = text[start:end].strip()
         header = f"[{doc_no}] {code} {item_title}"
-        full_text = f"{header}\n\n{block}"
         pn, plab = page_at_offset(index, start)
         note = None
         if doc_no == "33" and any(p.get("ocr") for p in pages if p["page_number"] == pn):
             note = "일부 쪽 OCR 추출"
-        fields = base_chunk_fields(entry, seq)
-        chunks.append(
-            {
-                **fields,
-                "page_number": pn,
-                "page_label": plab or None,
-                "section_path": item_title[:80],
-                "article_no": code,
-                "chunk_type": "item",
-                "related_law": extract_related_law(block) or None,
-                "text": full_text,
-                "tokens": approx_tokens(full_text),
-                "note": note,
-            }
-        )
-        seq += 1
+        related = extract_related_law(block) or None
+        for full_text in split_with_header(header, block, ITEM_SPLIT_TOK):
+            fields = base_chunk_fields(entry, seq)
+            chunks.append(
+                {
+                    **fields,
+                    "page_number": pn,
+                    "page_label": plab or None,
+                    "section_path": item_title[:80],
+                    "article_no": code,
+                    "chunk_type": "item",
+                    "related_law": related,
+                    "text": full_text,
+                    "tokens": count_tokens(full_text),
+                    "note": note,
+                }
+            )
+            seq += 1
     return chunks
 
 
