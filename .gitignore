@@ -1,0 +1,8 @@
+.venv/
+data/
+out/
+*.pdf
+models/
+__pycache__/
+*.pyc
+.pytest_cache/
