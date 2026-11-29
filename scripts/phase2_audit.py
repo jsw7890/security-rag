@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Phase 2 extract 독립 검수 (감독 지시 #4)."""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+import pymupdf
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from src.extract import clean_law_lines  # noqa: E402
+THRESHOLD = 20
+
+def load_registry():
+    cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+    reg = json.loads((ROOT / cfg["paths"]["registry"]).read_text(encoding="utf-8"))
+    return {r["doc_no"]: r for r in reg}
+
+
+def iter_pages(doc_no: str):
+    p = ROOT / "out/pages" / f"{doc_no}.jsonl"
+    dec = json.JSONDecoder()
+    with p.open(encoding="utf-8") as f:
+        buf = ""
+        while True:
+            chunk = f.read(65536)
+            if not chunk and not buf:
+                break
+            buf += chunk
+            while buf:
+                buf = buf.lstrip()
+                if not buf:
+                    break
+                try:
+                    obj, idx = dec.raw_decode(buf)
+                except json.JSONDecodeError:
+                    if not chunk:
+                        raise
+                    break
+                yield obj
+                buf = buf[idx:]
+            if not chunk:
+                if buf.strip():
+                    raise json.JSONDecodeError("trailing garbage", buf, 0)
+                break
+
+
+def main() -> None:
+    reg = load_registry()
+    pages_dir = ROOT / "out/pages"
+    jsonls = sorted(pages_dir.glob("[0-9][0-9].jsonl"))
+
+    print("=" * 72)
+    print("1) char_count<20 (skip 무관) 문서별 집계")
+    print("=" * 72)
+    print(
+        "doc_no\tpages\tempty_lt20\tskip_among_empty\tocr_among_empty\tempty_page_numbers"
+    )
+    over5_non33: list[str] = []
+    rows = []
+    for jl in jsonls:
+        doc_no = jl.stem
+        pages = list(iter_pages(doc_no))
+        empty_nums = [r["page_number"] for r in pages if r["char_count"] < THRESHOLD]
+        skip_among = sum(
+            1 for r in pages if r["char_count"] < THRESHOLD and r.get("skip")
+        )
+        ocr_among = sum(
+            1 for r in pages if r["char_count"] < THRESHOLD and r.get("ocr")
+        )
+        nums = ",".join(str(n) for n in empty_nums) if empty_nums else "—"
+        print(
+            f"{doc_no}\t{len(pages)}\t{len(empty_nums)}\t{skip_among}\t{ocr_among}\t{nums}"
+        )
+        rows.append((doc_no, len(empty_nums)))
+        if doc_no != "33" and len(empty_nums) > 5:
+            over5_non33.append(f"{doc_no}: {len(empty_nums)} pages -> {nums}")
+
+    print("\n--- 33번 외 빈쪽(skip포함) > 5 ---")
+    if over5_non33:
+        for line in over5_non33:
+            print(line)
+    else:
+        print("(없음)")
+
+    print("\n" + "=" * 72)
+    print("2) doc 33 상세")
+    print("=" * 72)
+    p33 = list(iter_pages("33"))
+    empty_all = [r for r in p33 if r["char_count"] < THRESHOLD]
+    empty_non_skip = [r for r in empty_all if not r.get("skip")]
+    ocr_pages = [r for r in p33 if r.get("ocr")]
+    print("empty page numbers (all char<20):", [r["page_number"] for r in empty_all])
+    print("empty non-skip:", [r["page_number"] for r in empty_non_skip])
+    print("skip among empty:", [r["page_number"] for r in empty_all if r.get("skip")])
+    print("ocr=true page numbers:", [r["page_number"] for r in ocr_pages])
+    print(
+        "counts: empty_all=%d empty_non_skip=%d skip_in_empty=%d ocr=%d ocr+empty_non_skip=%d"
+        % (
+            len(empty_all),
+            len(empty_non_skip),
+            sum(1 for r in empty_all if r.get("skip")),
+            len(ocr_pages),
+            len(ocr_pages) + len(empty_non_skip),
+        )
+    )
+    guide_expected = [1, 2, 8, 13, 14, 29, 30, 178, 503, 504]
+    print("guide v2 cited image/간지 pages:", guide_expected)
+    for pn in guide_expected:
+        r = next(x for x in p33 if x["page_number"] == pn)
+        print(
+            f"  p{pn}: chars={r['char_count']} skip={r.get('skip')} ocr={r.get('ocr')}"
+        )
+    print(
+        "\n9 vs 가이드 '~11': 가이드는 이미지·간지 약 10쪽(p1,2,8,13,14,29,30,178,503,504)을 가리킴. "
+        "검수식 ocr(6)+empty_non_skip(3)=9는 'OCR로 텍스트 복구된 쪽' + 'OCR 후에도 char<20인 쪽' 합. "
+        "p2·p612는 should_skip_page(앞·뒤 3쪽 char<12)로 skip → 빈 쪽 집계에서 제외. "
+        "p1,p8,p14,p30,p178,p504는 OCR 성공으로 더 이상 빈 쪽 아님. "
+        "p13,p29,p503은 33번 OCR 시도 후에도 char<20(ocr=false) → 잔여 빈 쪽 3."
+    )
+
+    print("\n" + "=" * 72)
+    print("3) 쪽수 합·jsonl 줄 수")
+    print("=" * 72)
+    total_lines = 0
+    reg_sum_excl20 = sum(r["pages"] for no, r in reg.items() if no != "20")
+    reg_total = sum(r["pages"] for r in reg.values())
+    print("registry pages sum (all 40):", reg_total, "expected 5796")
+    print("registry pages sum (excl doc 20):", reg_sum_excl20, "= 5796 - doc20.pages")
+    mismatches = []
+    for jl in jsonls:
+        doc_no = jl.stem
+        n = sum(1 for _ in iter_pages(doc_no))
+        total_lines += n
+        exp = reg[doc_no]["pages"]
+        if n != exp:
+            mismatches.append(f"{doc_no}: lines={n} registry={exp}")
+        print(f"doc {doc_no}: jsonl_lines={n} registry_pages={exp} match={n==exp}")
+    print("jsonl total lines (39 docs):", total_lines)
+    print("match excl20 sum:", total_lines == reg_sum_excl20)
+    if mismatches:
+        print("MISMATCH:", mismatches)
+
+    print("\n" + "=" * 72)
+    print("4) skip 판정 기준 (extract.py 발췌)")
+    print("=" * 72)
+    src = (ROOT / "src/extract.py").read_text(encoding="utf-8")
+    m = re.search(
+        r"def should_skip_page[\s\S]*?(?=\ndef |\nclass |\Z)", src
+    )
+    if m:
+        print(m.group(0)[:1200])
+    extra = """
+    # 추가 규칙 (process_document 내부):
+    # - doc_no != \"33\" 이고 char_count < threshold 이면 skip=True (간지·저문자 쪽 색인 제외)
+    """
+    print(extra)
+
+    skip_ratios = []
+    for jl in jsonls:
+        doc_no = jl.stem
+        pages = list(iter_pages(doc_no))
+        sk = [r for r in pages if r.get("skip")]
+        if pages:
+            skip_ratios.append((len(sk) / len(pages), doc_no, len(sk), len(pages)))
+    skip_ratios.sort(reverse=True)
+    print("\n--- skip 비율 상위 5 문서 + 샘플 80자 ---")
+    for ratio, doc_no, ns, nt in skip_ratios[:5]:
+        print(f"doc {doc_no}: skip {ns}/{nt} = {ratio:.1%}")
+        skip_samples = [x for x in iter_pages(doc_no) if x.get("skip")][:3]
+        for r in skip_samples:
+            snip = r["text"][:80].replace("\n", " ")
+            print(f"  p{r['page_number']}: «{snip}»")
+
+    print("\n" + "=" * 72)
+    print("5) 법령형 ① 머리·꼬리 샘플 + page_label 비율")
+    print("=" * 72)
+    law_doc = "29"
+    pdf = ROOT / "data/pdf" / reg[law_doc]["file_name"]
+    page = pymupdf.open(pdf).load_page(5)
+    raw = page.get_text()
+    cleaned = clean_law_lines(raw)
+    print(f"law sample doc {law_doc} PDF page 6")
+    print("--- BEFORE (first 400 chars) ---")
+    print(raw[:400])
+    print("--- AFTER clean_law_lines (first 400 chars) ---")
+    print(cleaned[:400])
+
+    label_stats = []
+    for jl in jsonls:
+        doc_no = jl.stem
+        pages = list(iter_pages(doc_no))
+        filled = sum(1 for r in pages if str(r.get("page_label", "")).strip())
+        label_stats.append((filled / len(pages) if pages else 0, doc_no, filled, len(pages)))
+    label_stats.sort(reverse=True)
+    print("\npage_label 채움 비율 TOP 3:")
+    for ratio, doc_no, f, t in label_stats[:3]:
+        print(f"  {doc_no}: {f}/{t} = {ratio:.1%}")
+    print("BOTTOM 3:")
+    for ratio, doc_no, f, t in label_stats[-3:]:
+        print(f"  {doc_no}: {f}/{t} = {ratio:.1%}")
+
+
+if __name__ == "__main__":
+    main()

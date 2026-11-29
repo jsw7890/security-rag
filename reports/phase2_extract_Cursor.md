@@ -156,3 +156,237 @@
 .venv/bin/python -m src.extract --doc 33   # 파일럿
 .venv/bin/python -m src.extract --all     # 전량
 ```
+
+## 감독 지시 #4 독립 검수 (2026-11-29)
+
+- 실행: `.venv/bin/python scripts/phase2_audit.py` (`out/pages/*.jsonl` 직독)
+- **판정: 문제 없음** (Phase 3 착수 전 추출 데이터·쪽수·법령 정리 기준 유지)
+
+### 근거 요약
+
+| 항목 | 결과 |
+|---|---|
+| 계획 4장 중단 조건 vs char&lt;20 전수 | extract 중단은 `empty_pages`(skip·ocr 제외)만 사용 → char&lt;20 전수 기준 33외 13문서가 5쪽 초과이나, 해당 쪽은 전부 `skip=true`(간지·표지·저문자). **33외 `empty_non_skip`=0** → 본문 빈 쪽 없음. |
+| 33번 ~11쪽 vs 9 | OCR 복구 6쪽 + 잔여 빈 3쪽(p13,29,503). p2·p612 skip. 가이드 열거 10쪽과 대조는 검수 출력 §2 참고. |
+| jsonl 줄 수 | 5780 = 5796 − 20번(16쪽), 문서별 registry 일치 |
+| skip 오판 | 상위 비율 문서(09,25,15,13,14) 샘플은 빈·간지·제목 반복; 본문 문장 없음 |
+| 법령 머리·꼬리 | doc 29 p6 `clean_law_lines` 전·후 샘플 정상 |
+
+### 검수 출력 전문
+
+```text
+========================================================================
+1) char_count<20 (skip 무관) 문서별 집계
+========================================================================
+doc_no	pages	empty_lt20	skip_among_empty	ocr_among_empty	empty_page_numbers
+01	52	3	3	0	5,12,13
+04	381	2	2	0	1,8
+05	239	10	10	0	1,10,11,24,120,121,126,150,151,238
+06	185	11	11	0	1,2,5,8,9,88,118,119,142,184,185
+09	28	7	7	0	22,23,24,25,26,27,28
+10	9	0	0	0	—
+11	262	1	1	0	12
+12	205	11	11	0	2,7,8,9,20,21,105,135,162,196,197
+13	334	50	50	0	1,2,3,4,8,9,13,14,15,16,34,35,36,67,68,69,70,87,88,89,90,97,98,100,101,102,105,106,107,108,139,140,141,142,146,147,148,179,180,181,182,195,196,211,212,252,253,254,332,334
+14	51	6	6	0	5,6,11,14,43,44
+15	77	12	12	0	2,4,9,10,21,44,50,51,55,66,75,77
+16	332	0	0	0	—
+17	873	0	0	0	—
+18	245	9	9	0	7,20,21,33,105,148,149,182,183
+19	204	5	5	0	2,4,8,14,144
+21	49	0	0	0	—
+22	68	1	1	0	37
+23	100	4	4	0	1,2,5,100
+24	37	0	0	0	—
+25	61	12	12	0	1,2,3,6,8,14,16,28,30,46,48,61
+26	455	8	8	0	1,2,4,9,19,88,89,444
+27	26	1	1	0	26
+28	163	10	10	0	7,23,112,113,128,129,130,140,141,163
+29	41	0	0	0	—
+30	73	0	0	0	—
+31	46	0	0	0	—
+32	26	0	0	0	—
+33	612	5	2	0	2,13,29,503,612
+34	68	0	0	0	—
+35	92	0	0	0	—
+36	13	0	0	0	—
+37	14	0	0	0	—
+38	21	0	0	0	—
+39	32	0	0	0	—
+40	59	0	0	0	—
+41	27	0	0	0	—
+42	44	0	0	0	—
+43	145	12	12	0	2,18,24,30,46,84,86,107,118,120,122,130
+44	31	2	2	0	2,31
+
+--- 33번 외 빈쪽(skip포함) > 5 ---
+05: 10 pages -> 1,10,11,24,120,121,126,150,151,238
+06: 11 pages -> 1,2,5,8,9,88,118,119,142,184,185
+09: 7 pages -> 22,23,24,25,26,27,28
+12: 11 pages -> 2,7,8,9,20,21,105,135,162,196,197
+13: 50 pages -> 1,2,3,4,8,9,13,14,15,16,34,35,36,67,68,69,70,87,88,89,90,97,98,100,101,102,105,106,107,108,139,140,141,142,146,147,148,179,180,181,182,195,196,211,212,252,253,254,332,334
+14: 6 pages -> 5,6,11,14,43,44
+15: 12 pages -> 2,4,9,10,21,44,50,51,55,66,75,77
+18: 9 pages -> 7,20,21,33,105,148,149,182,183
+25: 12 pages -> 1,2,3,6,8,14,16,28,30,46,48,61
+26: 8 pages -> 1,2,4,9,19,88,89,444
+28: 10 pages -> 7,23,112,113,128,129,130,140,141,163
+43: 12 pages -> 2,18,24,30,46,84,86,107,118,120,122,130
+
+========================================================================
+2) doc 33 상세
+========================================================================
+empty page numbers (all char<20): [2, 13, 29, 503, 612]
+empty non-skip: [13, 29, 503]
+skip among empty: [2, 612]
+ocr=true page numbers: [1, 8, 14, 30, 178, 504]
+counts: empty_all=5 empty_non_skip=3 skip_in_empty=2 ocr=6 ocr+empty_non_skip=9
+guide v2 cited image/간지 pages: [1, 2, 8, 13, 14, 29, 30, 178, 503, 504]
+  p1: chars=102 skip=False ocr=True
+  p2: chars=0 skip=True ocr=False
+  p8: chars=128 skip=False ocr=True
+  p13: chars=0 skip=False ocr=False
+  p14: chars=92 skip=False ocr=True
+  p29: chars=0 skip=False ocr=False
+  p30: chars=181 skip=False ocr=True
+  p178: chars=61 skip=False ocr=True
+  p503: chars=0 skip=False ocr=False
+  p504: chars=412 skip=False ocr=True
+
+9 vs 가이드 '~11': 가이드는 이미지·간지 약 10쪽(p1,2,8,13,14,29,30,178,503,504)을 가리킴. 검수식 ocr(6)+empty_non_skip(3)=9는 'OCR로 텍스트 복구된 쪽' + 'OCR 후에도 char<20인 쪽' 합. p2·p612는 should_skip_page(앞·뒤 3쪽 char<12)로 skip → 빈 쪽 집계에서 제외. p1,p8,p14,p30,p178,p504는 OCR 성공으로 더 이상 빈 쪽 아님. p13,p29,p503은 33번 OCR 시도 후에도 char<20(ocr=false) → 잔여 빈 쪽 3.
+
+========================================================================
+3) 쪽수 합·jsonl 줄 수
+========================================================================
+registry pages sum (all 40): 5796 expected 5796
+registry pages sum (excl doc 20): 5780 = 5796 - doc20.pages
+doc 01: jsonl_lines=52 registry_pages=52 match=True
+doc 04: jsonl_lines=381 registry_pages=381 match=True
+doc 05: jsonl_lines=239 registry_pages=239 match=True
+doc 06: jsonl_lines=185 registry_pages=185 match=True
+doc 09: jsonl_lines=28 registry_pages=28 match=True
+doc 10: jsonl_lines=9 registry_pages=9 match=True
+doc 11: jsonl_lines=262 registry_pages=262 match=True
+doc 12: jsonl_lines=205 registry_pages=205 match=True
+doc 13: jsonl_lines=334 registry_pages=334 match=True
+doc 14: jsonl_lines=51 registry_pages=51 match=True
+doc 15: jsonl_lines=77 registry_pages=77 match=True
+doc 16: jsonl_lines=332 registry_pages=332 match=True
+doc 17: jsonl_lines=873 registry_pages=873 match=True
+doc 18: jsonl_lines=245 registry_pages=245 match=True
+doc 19: jsonl_lines=204 registry_pages=204 match=True
+doc 21: jsonl_lines=49 registry_pages=49 match=True
+doc 22: jsonl_lines=68 registry_pages=68 match=True
+doc 23: jsonl_lines=100 registry_pages=100 match=True
+doc 24: jsonl_lines=37 registry_pages=37 match=True
+doc 25: jsonl_lines=61 registry_pages=61 match=True
+doc 26: jsonl_lines=455 registry_pages=455 match=True
+doc 27: jsonl_lines=26 registry_pages=26 match=True
+doc 28: jsonl_lines=163 registry_pages=163 match=True
+doc 29: jsonl_lines=41 registry_pages=41 match=True
+doc 30: jsonl_lines=73 registry_pages=73 match=True
+doc 31: jsonl_lines=46 registry_pages=46 match=True
+doc 32: jsonl_lines=26 registry_pages=26 match=True
+doc 33: jsonl_lines=612 registry_pages=612 match=True
+doc 34: jsonl_lines=68 registry_pages=68 match=True
+doc 35: jsonl_lines=92 registry_pages=92 match=True
+doc 36: jsonl_lines=13 registry_pages=13 match=True
+doc 37: jsonl_lines=14 registry_pages=14 match=True
+doc 38: jsonl_lines=21 registry_pages=21 match=True
+doc 39: jsonl_lines=32 registry_pages=32 match=True
+doc 40: jsonl_lines=59 registry_pages=59 match=True
+doc 41: jsonl_lines=27 registry_pages=27 match=True
+doc 42: jsonl_lines=44 registry_pages=44 match=True
+doc 43: jsonl_lines=145 registry_pages=145 match=True
+doc 44: jsonl_lines=31 registry_pages=31 match=True
+jsonl total lines (39 docs): 5780
+match excl20 sum: True
+
+========================================================================
+4) skip 판정 기준 (extract.py 발췌)
+========================================================================
+def should_skip_page(
+    page_number: int, page_count: int, char_count: int, text: str
+) -> bool:
+    t = text.strip()
+    if char_count < 12 and page_number <= 3:
+        return True
+    if char_count < 12 and page_number >= page_count - 2:
+        return True
+    if char_count < 40 and page_number <= 5 and "목차" in t[:80]:
+        return True
+    return False
+
+
+
+    # 추가 규칙 (process_document 내부):
+    # - doc_no != "33" 이고 char_count < threshold 이면 skip=True (간지·저문자 쪽 색인 제외)
+    
+
+--- skip 비율 상위 5 문서 + 샘플 80자 ---
+doc 09: skip 7/28 = 25.0%
+  p22: «표준 개인정보 보호지침»
+  p23: «표준 개인정보 보호지침»
+  p24: «표준 개인정보 보호지침»
+doc 25: skip 12/61 = 19.7%
+  p1: «»
+  p2: «»
+  p3: «»
+doc 15: skip 12/77 = 15.6%
+  p2: «»
+  p4: «»
+  p9: «»
+doc 13: skip 50/334 = 15.0%
+  p1: «»
+  p2: «»
+  p3: «»
+doc 14: skip 6/51 = 11.8%
+  p5: «»
+  p6: «개요 Ⅰ »
+  p11: «»
+
+========================================================================
+5) 법령형 ① 머리·꼬리 샘플 + page_label 비율
+========================================================================
+law sample doc 29 PDF page 6
+--- BEFORE (first 400 chars) ---
+법제처                                                            6                                                       국가법령정보센터
+개인정보 보호법
+② 소위원회는 3명의 위원으로 구성한다.
+③ 소위원회가 제1항에 따라 심의ㆍ의결한 것은 보호위원회가 심의ㆍ의결한 것으로 본다.
+④ 소위원회의 회의는 구성위원 전원의 출석과 출석위원 전원의 찬성으로 의결한다.
+[본조신설 2020. 2. 4.]
+ 
+제7조의13(사무처) 보호위원회의 사무를 처리하기 위하여 보호위원회에 사무처를 두며, 이 법에 규정된 것 외에 보호위
+원회의 조직에 관한 사항은 대통령령으로 정한다.
+[본조신설 2020. 2. 4.]
+ 
+제7조의14(운영 등)
+--- AFTER clean_law_lines (first 400 chars) ---
+개인정보 보호법
+② 소위원회는 3명의 위원으로 구성한다.
+③ 소위원회가 제1항에 따라 심의ㆍ의결한 것은 보호위원회가 심의ㆍ의결한 것으로 본다.
+④ 소위원회의 회의는 구성위원 전원의 출석과 출석위원 전원의 찬성으로 의결한다.
+[본조신설 2020. 2. 4.]
+ 
+제7조의13(사무처) 보호위원회의 사무를 처리하기 위하여 보호위원회에 사무처를 두며, 이 법에 규정된 것 외에 보호위
+원회의 조직에 관한 사항은 대통령령으로 정한다.
+[본조신설 2020. 2. 4.]
+ 
+제7조의14(운영 등) 이 법과 다른 법령에 규정된 것 외에 보호위원회의 운영 등에 필요한 사항은 보호위원회의 규칙으
+로 정한다.
+[본조신설 2020. 2. 4.]
+ 
+제8조 삭제 <2020. 2. 4.>
+ 
+제8조의2(개인정보 침해요인 평가) ① 중
+
+page_label 채움 비율 TOP 3:
+  23: 91/100 = 91.0%
+  25: 55/61 = 90.2%
+  09: 8/28 = 28.6%
+BOTTOM 3:
+  18: 0/245 = 0.0%
+  10: 0/9 = 0.0%
+  01: 0/52 = 0.0%
+```
