@@ -9,13 +9,13 @@
 | BM25 | `out/index/bm25.pkl` (Kiwi + 보호 토큰) |
 | `phase4_build` 소요 | **2823.6 s** (~47.1 min, CPU) |
 | `out/index` 디스크 | **115M** (chroma + bm25.pkl + `phase4_progress.json`; bm25.pkl ~19.8 MiB) |
-| 검증 | **PASS** |
+| 검증 | **PASS** (5721=Chroma=BM25) |
 
 ## 구현
 
 - `scripts/phase4_build.py`: 문서(`doc_no`) 단위 Chroma 적재 + `out/index/phase4_progress.json` 재개
 - `src/bm25_kiwi.py`: `제N조의M`, `d.d.d`, `U-NN` 등 BM25 전처리 보호
-- `scripts/phase4_verify.py`: 개수 일치, 무작위 5건 Chroma 대조, 보호 토큰 어휘 검사
+- `scripts/phase4_verify.py`: 개수 일치, 무작위 5건 Chroma text·메타데이터 대조, 보호 토큰 어휘 검사
 - `scripts/run_phase4.sh`: 로컬/tmux 일괄 실행용
 
 ## 검증 출력 (`scripts/phase4_verify.py`)
@@ -24,17 +24,15 @@
 ========================================================================
 Phase 4 검증
 ========================================================================
-chunks.jsonl lines	5718
-Chroma count	5718	O
-BM25 documents	5718	O
+chunks.jsonl lines	5721
+Chroma count	5721	O
+BM25 documents	5721	O
 
-무작위 5 chunk_id Chroma 일치:
-chunk_id	ext	doc_no	article_no
-18-0359	O	18	3. 보안 기술 및 솔루션 용어 설명
-31-0095	O	31	제50조의6②
-30-0154	O	30	제1조
-06-0077	O	06	제26조
-19-0244	O	19	8. 상시적으로 불법적인 해킅시도를 방지하고, 이에 대해 모니터링을 실시
+무작위 5 chunk_id Chroma 조회 text·메타데이터 일치:
+chunk_id	text	meta_doc_no	meta_article	page
+06-0035	O	06	2. 주요 개인정보 처리 표시…	pn=7
+  text_head: [06] 개인정보 처리방침 작성지침 / 2. 주요 개인정보 처리 표시…
+35-0075	O	35	제54조의3②	pn=22
 sample_match	O
 
 BM25 보호 토큰 존재(전 코퍼스 합집합):
@@ -52,4 +50,4 @@ U-15	O
 
 ---
 
-Phase 5 완료 후 재검증 **PASS** (5721=Chroma=BM25).
+**Phase 6 대기** (`out/`·`data/`·인덱스는 git 미포함).
