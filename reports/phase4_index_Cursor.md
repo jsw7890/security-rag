@@ -4,7 +4,7 @@
 
 | 항목 | 값 |
 |------|-----|
-| 청크 수 (`chunks.jsonl`) | 5718 |
+| 청크 수 (`chunks.jsonl`) | 5718 → **5721** (#10 ISMS 2.10~2.12 항목 16건 추가) |
 | Chroma 컬렉션 | `security_rag_v1` (`out/index/chroma`, cosine, bge-m3 정규화 임베딩) |
 | BM25 | `out/index/bm25.pkl` (Kiwi + 보호 토큰) |
 | `phase4_build` 소요 | **2823.6 s** (~47.1 min, CPU) |
@@ -52,4 +52,4 @@ U-15	O
 
 ---
 
-**Phase 5 대기** (`out/`·`data/`·인덱스는 git 미포함).
+Phase 5 완료 후 재검증 **PASS** (5721=Chroma=BM25).

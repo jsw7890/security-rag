@@ -68,8 +68,8 @@ def main() -> int:
     print(f"BM25 documents\t{n_bm25}\t{'O' if n_bm25 == len(chunks) else 'X'}")
 
     sample = random.sample(list(by_id.keys()), min(5, len(by_id)))
-    print("\n무작위 5 chunk_id Chroma 일치:")
-    print("chunk_id\text\tdoc_no\tarticle_no")
+    print("\n무작위 5 chunk_id Chroma 조회 text·메타데이터 일치:")
+    print("chunk_id\ttext\tmeta_doc_no\tmeta_article\tpage")
     mismatch = 0
     for cid in sample:
         got = coll.get(ids=[cid], include=["documents", "metadatas"])
@@ -79,7 +79,13 @@ def main() -> int:
         ok = doc == src["text"] and meta.get("doc_no") == src["doc_no"]
         if not ok:
             mismatch += 1
-        print(f"{cid}\t{'O' if doc == src['text'] else 'X'}\t{meta.get('doc_no')}\t{meta.get('article_no')}")
+        prev = doc[:80].replace("\t", " ").replace("\n", " ")
+        print(
+            f"{cid}\t{'O' if doc == src['text'] else 'X'}\t"
+            f"{meta.get('doc_no')}\t{meta.get('article_no')}\t"
+            f"pn={meta.get('page_number')}"
+        )
+        print(f"  text_head: {prev}")
     print(f"sample_match\t{'O' if mismatch == 0 else 'X'}")
 
     # protected tokens in aggregate vocab

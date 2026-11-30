@@ -20,7 +20,7 @@ from src.chunk_common import (
 from src.chunk_split import ITEM_SPLIT_TOK, split_with_header
 
 ITEM_PATTERNS: dict[str, re.Pattern[str]] = {
-    "11": re.compile(r"(?:^|\n)(\d\.\d\.\d)\s+([^\n]{3,80})"),
+    "11": re.compile(r"(?:^|\n)(\d+\.\d+\.\d+)\s+([^\n]{3,80})"),
     "04": re.compile(r"(?:^|\n)(\d+\.\d+(?:\.\d+)?)\s+([^\n]{3,80})"),
     "16": re.compile(r"(?:^|\n)([AP]-\d{1,3})\s+([^\n]{3,80})"),
     "17": re.compile(
