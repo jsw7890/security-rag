@@ -11,7 +11,8 @@
 |------|------|
 | PDF 수 | **40/40** (`reports/phase0_final_verification_Cursor.md`) |
 | 레지스트리 | `doc_registry.json` 40행, 쪽수 합계 검산 OK |
-| 추출 | Phase 2 조건부 통과 — 33번 외 CONTENT_IMAGE **56쪽 OCR** 추가 (계획 예외, `reports/phase2_*` 참고) |
+| 추출 | Phase 2 조건부 통과 — 33번 외 CONTENT_IMAGE **56쪽 OCR** 추가 (계획 예외, `reports/phase2_extract_Cursor.md`) |
+| `page_label` | 인쇄 쪽 라벨 **0%** 문서: **01·06·15** 등 다수(가이드·일부 법령). 인용은 `PDF p.{page_number}` (`reports/phase2_extract_Cursor.md` 표) |
 | 청킹 | **5,721** 청크 (`out/chunks/chunks.jsonl`) |
 | ISMS-P 11번 | 항목 **101/101** (`chunk_item` `\d+\.\d+\.\d+` 수정) |
 | 색인 | Chroma `security_rag_v1` + Kiwi BM25, 개수 **일치** |
@@ -24,7 +25,14 @@
 |------|-------------|------|
 | 가이드 검증 6문항 | **6/6** | `tests/eval_questions.yaml` |
 | 홀드아웃 H1~H5 (개발) | **5/5** | H2·H3 개선 후 |
-| 신규 홀드아웃 N1~N5 | **5/5** | 고정 후 **1회만** 실행, 재튜닝 없음 |
+| 신규 홀드아웃 N1~N5 | **5/5** | `cef5d23` **이후** 재실행으로 동일 (`reports/phase6_audit13_Cursor.md`) |
+
+**과적합 주의 (독립 검수 #13)**
+
+- `DOC_BOOST_RULES` 4규칙 중 3규칙은 검증 Q1~Q3·Q6과 **숫자·문구 중복** 가능 (`72시간`, `100만`, ISMS 의무).
+- `query_replacements.json` 신규 11키 중 H2/H3 직접 연관 **4키**, N1~N5 연관 **최대 7키** (검수 표).
+- `cef5d23`에서 **`DOC_BOOST` 전부 OFF** 토글·환경변수 **없음** — 동일 커밋 ablation **미실시**.
+- 참고: `331b2da` 검색(구 6규칙) + 동일 N 문항 → hybrid top3 **3/5** (N2·N4 X).
 
 재현:
 
@@ -42,15 +50,24 @@
 | 평가 | `src/evaluate.py`, `tests/eval_questions.yaml` |
 | 설정 | `config.yaml` |
 
-## 4. 남은 문제·리스크
+## 4. 계획서 대비 변경
 
-1. **과적합 위험**: 숫자·기한 `DOC_BOOST_RULES` 4규칙 + 구어 치환 일부가 검증질문과 의미 중복 — 주기적 일반화 검토.
+| 항목 | 계획 | 실제 |
+|------|------|------|
+| OCR | 33번만 | 33번 + **CONTENT_IMAGE 56쪽** (14개 문서, `final` §1·`phase2_extract_Cursor.md`) |
+| `page_label` | 있으면 사용 | **01·06·15** 등 **0%** — 물리 쪽만 |
+| ISMS 11번 | 101 항목 | `chunk_item` 정규식 수정 후 **101/101** |
+| Phase 5 튜닝 | 가이드 4.3 최소 | 검증 6 전용 부스트 **삭제**, 일반 의무형 rerank **추가** (`phase5_improve_Cursor.md`) |
+
+## 5. 남은 문제·리스크
+
+1. **과적합 위험**: 숫자·기한 `DOC_BOOST_RULES` 4규칙 + 구어 치환 일부가 검증·홀드아웃과 의미 중복 — `phase6_audit13_Cursor.md`.
 2. **rank1 vs top3**: 복수 기대 근거 질문은 rank1 O·top3 X 가능 (채점 정의상 정상).
 3. **청크**: 조문 ①② 합체·긴 가이드 분할 — 일부 질문에서 순위 흔들림.
 4. **OCR·저문자 쪽**: 간지·별지 분류에 의존 — 드물게 본문 누락 가능성.
 5. **Git 미포함**: 새 PC에서는 PDF + `phase4_build` 재실행 필요.
 
-## 5. 다음 단계 (JSW님 결정)
+## 6. 다음 단계 (JSW님 결정)
 
 | 옵션 | 설명 |
 |------|------|
@@ -66,7 +83,7 @@
 
 ---
 
-## 6. Phase별 보고서 목록
+## 7. Phase별 보고서 목록
 
 | Phase | 보고서 |
 |-------|--------|
@@ -74,6 +91,6 @@
 | 2 | `phase2_*` |
 | 3 | `phase3_chunks_Cursor.md`, `phase3_audit9_precheck.txt` |
 | 4 | `phase4_index_Cursor.md` |
-| 5 | `phase5_eval_Cursor.md`, `phase5_holdout_Cursor.md`, **`phase5_improve_Cursor.md`** |
+| 5–6 | `phase5_*`, **`phase6_audit13_Cursor.md`** (검수 #13) |
 
 **Phase 6 완료**: 본 문서 + `README.md` 갱신.
