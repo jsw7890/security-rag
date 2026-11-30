@@ -18,7 +18,7 @@
 
 ## 2. 검색·평가 점수 (최종 고정)
 
-고정 커밋·설정: **`reports/phase5_improve_Cursor.md`** 의 커밋 해시.
+고정 커밋·설정: `cef5d231a7eb981184ed78af9e30a255433c3487` (`reports/phase5_improve_Cursor.md` 참고).
 
 | 세트 | hybrid top3 | 비고 |
 |------|-------------|------|
