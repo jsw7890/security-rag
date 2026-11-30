@@ -1,6 +1,6 @@
 # Phase 5 검색 개선 · 홀드아웃 재평가 (지시 #12)
 
-> **고정 커밋**(코드·`query_replacements.json`·가중치): `GIT_COMMIT_PLACEHOLDER`  
+> **고정 커밋**(코드·`query_replacements.json`·가중치): `cef5d231a7eb981184ed78af9e30a255433c3487`  
 > hybrid 1회 실행 스크립트: `scripts/run_phase5_improve_eval.py`  
 > **신규 홀드아웃 N1~N5는 본 커밋 이후 1회만 실행** — 이 결과로 재튜닝하지 않음.
 
