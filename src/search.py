@@ -25,17 +25,35 @@ from src.chunk_common import load_config, ROOT as REPO_ROOT
 FINANCE_KW = re.compile(
     r"결제|전자금융|PG|카드|송금|전자금융거래|EFARS|사고보고|핀테크|금융감독|망분리"
 )
+# 가이드 v2 §4.3 숫자·기한 보조 검색(일반 규칙만; 항목코드·검증질문 전용 패턴 제거)
 DOC_BOOST_RULES: list[tuple[re.Pattern[str], list[str]]] = [
-    (re.compile(r"72\s*시간|유출.*(신고|통지)|제34조"), ["29", "30", "15"]),
-    (re.compile(r"24\s*시간|EFARS|제7조의4|사고보고|정보기술부문"), ["40", "41"]),
+    (re.compile(r"72\s*시간|유출.*(신고|통지)"), ["29", "30", "15"]),
+    (re.compile(r"24\s*시간|EFARS|정보기술부문.*사고"), ["40", "41"]),
     (
-        re.compile(r"100\s*만\s*명|일일평균.*100만|제6조의2|인터넷망\s*차단"),
+        re.compile(r"100\s*만\s*명|일일평균.*100만|인터넷망\s*차단"),
         ["10", "19", "31", "35"],
     ),
-    (re.compile(r"ISMS.*의무|제47조|제49조|인증\s*의무"), ["31", "35"]),
-    (re.compile(r"2\.5\.1|사용자\s*계정\s*관리"), ["11"]),
-    (re.compile(r"보안강도|AES-128|SEED|ARIA|대칭키"), ["20"]),
+    (
+        re.compile(
+            r"(?:ISMS|정보보호\s*관리체계).*(?:의무\s*대상|대상인가|의무인가)"
+            r"|인증\s*의무\s*대상"
+        ),
+        ["31", "35"],
+    ),
 ]
+
+OBLIGATION_Q = re.compile(
+    r"(어떻게|무엇을|얼마(?:나)?|언제|적어야|해야\s*해|해야\s*하|할\s*수\s*있|보관해야)"
+)
+DEVSEC_TOPIC = re.compile(r"취약점|진단|CWE|코드\s*삽입|시큐어\s*코딩")
+# 침해·운영 대응은 단행 가이드(랜섬웨어 등)가 법령 의무질문보다 적합
+GUIDE_OPERATIONAL = re.compile(
+    r"랜섬웨어|가명정보|침해사고\s*대응|해킹\s*대응|감염\s*됐|감염되"
+)
+CERT_OBLIGATION = re.compile(
+    r"(?:ISMS|정보보호\s*관리체계).*(?:의무\s*대상|대상인가|의무인가)"
+    r"|인증\s*의무\s*대상"
+)
 
 
 def load_replacements() -> dict[str, str]:
@@ -227,18 +245,96 @@ class HybridSearcher:
         return sorted(scores.items(), key=lambda x: -x[1])
 
     def _rerank_source_priority(
-        self, fused: list[tuple[str, float]]
+        self, fused: list[tuple[str, float]], query: str
     ) -> list[tuple[str, float]]:
         by_id = self.chunks_by_id()
-        out: list[tuple[str, float]] = []
+        q = apply_replacements(query)
+        out_list: list[tuple[str, float]] = []
         for cid, sc in fused:
             c = by_id.get(cid, {})
+            text = c.get("text") or ""
             pri = c.get("source_priority") or ""
+            dtype = c.get("doc_type") or ""
+            dno = c.get("doc_no") or ""
+
             if pri == "원문":
                 sc *= 1.35
             elif pri == "해설":
                 sc *= 0.88
-            out.append((cid, sc))
+
+            # 의무·절차 질문에서 개발보안 진단 가이드(33 등) 과다 노출 완화
+            if OBLIGATION_Q.search(q) and not DEVSEC_TOPIC.search(q):
+                if dno in ("33", "04") and c.get("chunk_type") == "item":
+                    sc *= 0.82
+
+            # 주제-본문 적합(문서번호가 아닌 조문 키워드)
+            if "비밀번호" in q and ("저장" in q or "DB" in query or "암호" in q):
+                if "비밀번호" in text and (
+                    "일방향" in text or "암호화" in text or "인증정보" in text
+                ):
+                    if dtype in ("규정", "법령"):
+                        sc *= 1.22
+            if "영상정보" in q or "CCTV" in query:
+                if "고정형 영상정보" in text or "영상정보처리기기" in text:
+                    if dtype == "법령":
+                        sc *= 1.18
+
+            if GUIDE_OPERATIONAL.search(q):
+                if "랜섬웨어" in q and "랜섬웨어" in text:
+                    if dtype in ("가이드", "안내서", "지침"):
+                        sc *= 1.28
+                if "가명정보" in q and "가명정보" in text:
+                    if dtype in ("가이드", "법령"):
+                        sc *= 1.12
+
+            if CERT_OBLIGATION.search(q) and not re.search(
+                r"인증기준|항목|2\.\d", q
+            ):
+                if c.get("chunk_type") == "item" and dno == "11":
+                    sc *= 0.78
+                art = c.get("article_no") or ""
+                if dtype == "법령" and re.search(r"제47조|제49조", art + text):
+                    sc *= 1.2
+
+            if "처리방침" in q and "처리방침" in text:
+                art = c.get("article_no") or ""
+                if dtype == "법령" and ("제30조" in art or "제30조" in text[:400]):
+                    sc *= 1.24
+
+            out_list.append((cid, sc))
+        return out_list
+
+    def _original_law_reg_boost(
+        self, query: str, include_finance: bool, top_k: int = 12
+    ) -> list[str]:
+        """의무·절차형 질문에서 개인정보 원문(법령·고시) BM25 상위."""
+        rq = apply_replacements(query)
+        if not OBLIGATION_Q.search(rq):
+            return []
+        if GUIDE_OPERATIONAL.search(rq) or CERT_OBLIGATION.search(rq):
+            return []
+        payload = self.bm25()
+        qtok = kiwi_tokenize(apply_replacements(query))
+        scores = payload["bm25"].get_scores(qtok)
+        ranked = np.argsort(scores)[::-1]
+        by_id = self.chunks_by_id()
+        allowed = self._allowed_ids(include_finance)
+        out: list[str] = []
+        for idx in ranked:
+            cid = payload["chunk_ids"][idx]
+            if allowed is not None and cid not in allowed:
+                continue
+            c = by_id[cid]
+            if c.get("source_priority") != "원문":
+                continue
+            if c.get("doc_type") not in ("법령", "규정"):
+                continue
+            dom = c.get("domain") or []
+            if isinstance(dom, list) and "개인정보" not in dom and "법령" not in dom:
+                continue
+            out.append(cid)
+            if len(out) >= top_k:
+                break
         return out
 
     def doc_boost_lists(
@@ -308,10 +404,14 @@ class HybridSearcher:
                     continue
                 rank_lists.append(bl)
                 weights.append(2.8 if len(bl) > 3 else 4.5)
+            law_reg = self._original_law_reg_boost(query, include_finance)
+            if law_reg:
+                rank_lists.append(law_reg)
+                weights.append(2.2)
 
         fused = self.rrf(rank_lists, weights)
         by_id = self.chunks_by_id()
-        fused = self._rerank_source_priority(fused)
+        fused = self._rerank_source_priority(fused, query)
         fused = sorted(fused, key=lambda x: -x[1])
         coll = self.collection()
         hits: list[dict[str, Any]] = []

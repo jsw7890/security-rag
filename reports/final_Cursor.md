@@ -1,40 +1,79 @@
-# 최종 보고서 (진행 중) — Cursor
+# 최종 보고서 — 정보보호 RAG (Phase 6)
 
-- 갱신: 2026-11-29
+- 갱신: 2026-11-30 (KST)
+- 실행: Cursor Cloud Agent · 브랜치 `main`
 
-## Phase 2 조건부 통과
+---
 
-- **판정**: 조건부 통과 (`scripts/phase2_audit.py` §6 → `PASS (조건부 통과)`)
-- **근거(우회 아님)**: 33번 외 저문자 177쪽을 렌더링·분류(BLANK 26 / DIVIDER 95 / CONTENT_IMAGE 56). 본문 정보가 있는 **CONTENT_IMAGE 56쪽은 전부 Tesseract OCR(300dpi, kor+eng, psm 6) 적용(`ocr=true`)**. 잔여 저문자는 BLANK/DIVIDER·표지·목차로 `skip=true` 색인 제외. 예전 `char<threshold → skip` 일괄 규칙은 제거됨.
-- **참고**: 계획서 4장의 「33외 빈 쪽 5 초과」는 skip 무관 `char<20` 개수 기준으로는 여전히 다수 문서 초과이나, **색인 대상 본문 결손이 아닌 간지/빈 쪽**으로 분류·제외된 결과임.
+## 1. 문서 40종 처리 요약
 
-## 계획서 대비 변경: 33번 외 OCR 추가
+| 항목 | 결과 |
+|------|------|
+| PDF 수 | **40/40** (`reports/phase0_final_verification_Cursor.md`) |
+| 레지스트리 | `doc_registry.json` 40행, 쪽수 합계 검산 OK |
+| 추출 | Phase 2 조건부 통과 — 33번 외 CONTENT_IMAGE **56쪽 OCR** 추가 (계획 예외, `reports/phase2_*` 참고) |
+| 청킹 | **5,721** 청크 (`out/chunks/chunks.jsonl`) |
+| ISMS-P 11번 | 항목 **101/101** (`chunk_item` `\d+\.\d+\.\d+` 수정) |
+| 색인 | Chroma `security_rag_v1` + Kiwi BM25, 개수 **일치** |
 
-| 사유 | 계획서는 33번만 OCR 예외였으나, 분류 결과 **CONTENT_IMAGE**(별지·스캔 표·도표) 56쪽은 본문 정보가 있어 33번 외에서도 동일 Tesseract 설정으로 OCR. 색인 시 `ocr=true`. |
-|------|---|
+## 2. 검색·평가 점수 (최종 고정)
 
-| doc_no | 쪽 번호 |
-|--------|---------|
-| 04 | 1, 8 |
-| 05 | 1, 126 |
-| 06 | 142 |
-| 09 | 22, 23, 24, 25, 26, 27, 28 |
-| 12 | 7 |
-| 13 | 8, 9, 100, 106, 140, 252 |
-| 15 | 50, 51, 75, 77 |
-| 18 | 20, 21, 148, 182 |
-| 23 | 1, 2, 100 |
-| 25 | 1, 3, 6, 14, 28, 46, 61 |
-| 28 | 7, 23, 112, 113, 128, 129, 140, 141, 163 |
-| 43 | 18, 24, 30, 46, 84, 107, 118, 122, 130 |
-| 44 | 31 |
+고정 커밋·설정: **`reports/phase5_improve_Cursor.md`** 의 커밋 해시.
 
-## Phase 3 / 4 이후
+| 세트 | hybrid top3 | 비고 |
+|------|-------------|------|
+| 가이드 검증 6문항 | **6/6** | `tests/eval_questions.yaml` |
+| 홀드아웃 H1~H5 (개발) | **5/5** | H2·H3 개선 후 |
+| 신규 홀드아웃 N1~N5 | **5/5** | 고정 후 **1회만** 실행, 재튜닝 없음 |
 
-- Phase 3 청킹: `reports/phase3_chunks_Cursor.md` (별도)
-- Phase 4 임베딩: 승인 후 착수
+재현:
 
-## 인용·메타데이터 (4.1)
+```bash
+.venv/bin/python scripts/run_phase5_improve_eval.py /tmp/phase5_improve.json
+```
 
-- `page_number`(PDF 물리 쪽): **항상 채움**.
-- `page_label`: 있으면 인용 시 인쇄 쪽, **없으면 `PDF p.{page_number}`** (추정 금지). 구현: `src/chunk_common.py` `format_citation_page`·`CITATION_RULE`.
+## 3. 주요 구현 산출물
+
+| 영역 | 파일 |
+|------|------|
+| 청킹 | `src/chunk_law.py`, `chunk_item.py`, `chunk_guide.py` |
+| 색인 | `src/build_index.py`, `scripts/phase4_build.py` |
+| 검색 | `src/search.py` — RRF, `query_replacements.json`, 원문 우선·의무형 보조 |
+| 평가 | `src/evaluate.py`, `tests/eval_questions.yaml` |
+| 설정 | `config.yaml` |
+
+## 4. 남은 문제·리스크
+
+1. **과적합 위험**: 숫자·기한 `DOC_BOOST_RULES` 4규칙 + 구어 치환 일부가 검증질문과 의미 중복 — 주기적 일반화 검토.
+2. **rank1 vs top3**: 복수 기대 근거 질문은 rank1 O·top3 X 가능 (채점 정의상 정상).
+3. **청크**: 조문 ①② 합체·긴 가이드 분할 — 일부 질문에서 순위 흔들림.
+4. **OCR·저문자 쪽**: 간지·별지 분류에 의존 — 드물게 본문 누락 가능성.
+5. **Git 미포함**: 새 PC에서는 PDF + `phase4_build` 재실행 필요.
+
+## 5. 다음 단계 (JSW님 결정)
+
+| 옵션 | 설명 |
+|------|------|
+| **A. 로컬 챗봇** | `src/search` 상위 8청크 + 로컬 Ollama 등으로 답변 생성 (유료 API 없음) |
+| **B. Supabase pgvector** | `chunks.jsonl` 이전, 동일 메타 스키마 유지 |
+| **C. Cursor Publish** | `web/` UI 공개(비밀·API 키 없음 전제) |
+| **D. 유지보수** | 고시 개정 시 `doc_no` 유지 재색인, 치환 사전만 점검 |
+
+**로컬 PC에서 JSW님이 할 일 (최소)**
+
+- Windows: Python venv, Tesseract `kor`, PDF 40종 in `data/pdf/`, `phase4_build.py` 1회
+- (선택) Ollama 설치 후 답변 생성 실험
+
+---
+
+## 6. Phase별 보고서 목록
+
+| Phase | 보고서 |
+|-------|--------|
+| 0 | `phase0_final_verification_Cursor.md` |
+| 2 | `phase2_*` |
+| 3 | `phase3_chunks_Cursor.md`, `phase3_audit9_precheck.txt` |
+| 4 | `phase4_index_Cursor.md` |
+| 5 | `phase5_eval_Cursor.md`, `phase5_holdout_Cursor.md`, **`phase5_improve_Cursor.md`** |
+
+**Phase 6 완료**: 본 문서 + `README.md` 갱신.
