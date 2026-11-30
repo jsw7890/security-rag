@@ -19,6 +19,7 @@ from src.chunk_common import (  # noqa: E402
     REQUIRED_FIELDS,
     REQUIRED_LAW_ITEM,
     count_tokens,
+    distinct_annex_labels,
     registry_by_no,
 )
 from src.law_chunk_validate import law_chunk_end_ok, law_chunk_start_ok, self_test  # noqa: E402
@@ -90,7 +91,7 @@ def main() -> None:
         if ch["doc_no"] not in LAW_DOCS:
             continue
         t = ch.get("text") or ""
-        if not law_chunk_start_ok(t):
+        if not law_chunk_start_ok(t, ch.get("chunk_type")):
             bad_law.append(ch["chunk_id"] + ":start")
         if ch.get("chunk_type") == "article" and not law_chunk_end_ok(t):
             bad_law.append(ch["chunk_id"] + ":end")
@@ -104,19 +105,33 @@ def main() -> None:
     for name, ok, issues in st:
         print(f"{name}\t{ok}\t{issues}")
 
-    annex_counts: dict[str, int] = defaultdict(int)
-    for ch in chunks:
-        if ch.get("chunk_type") == "annex" or re.search(
-            r"별표", (ch.get("article_no") or "") + ch.get("text", "")[:800]
-        ):
-            annex_counts[ch["doc_no"]] += 1
-    annex_fail = []
+    annex_fail: list[str] = []
+    annex_detail: dict[str, dict[str, int]] = {}
     for doc, exp in ANNEX_DOC_EXPECTED.items():
-        if annex_counts[doc] < 1:
-            annex_fail.append(f"{doc}:0<{exp}")
+        labels = distinct_annex_labels(chunks, doc)
+        annex_chunks = sum(
+            1
+            for ch in chunks
+            if ch["doc_no"] == doc
+            and (
+                ch.get("chunk_type") == "annex"
+                or "별표" in (ch.get("text") or "")[:400]
+            )
+        )
+        annex_detail[doc] = {
+            "labels": len(labels),
+            "expected": exp,
+            "chunks": annex_chunks,
+        }
+        if len(labels) < exp:
+            annex_fail.append(f"{doc}:labels={len(labels)}<{exp}")
     ok_annex = len(annex_fail) == 0
     results.append(
-        ("별표 체크(가이드 6장)", ok_annex, f"annex_counts={dict(annex_counts)} fails={annex_fail}")
+        (
+            "별표 체크(가이드 6장)",
+            ok_annex,
+            f"annex_detail={annex_detail} fails={annex_fail}",
+        )
     )
 
     d20 = [c for c in chunks if c["doc_no"] == "20"]
@@ -156,6 +171,24 @@ def main() -> None:
             for c in chunks
         )
     ]
+    over_guide = [
+        x
+        for x in over1500
+        if any(
+            c["chunk_id"] == x[0]
+            and c["doc_no"] not in LAW_DOCS
+            and c["doc_no"] not in ITEM_DOCS
+            for c in chunks
+        )
+    ]
+    ok_guide_tok = len(over_guide) == 0
+    results.append(
+        (
+            "guide/item/law 1,500 초과 0",
+            ok_guide_tok and len(over_item_law) == 0,
+            f"guide_over={len(over_guide)} law_item_over={len(over_item_law)}",
+        )
+    )
 
     print("\nO/X 결과:")
     print("criterion\tOK\tdetail")

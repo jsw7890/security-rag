@@ -18,6 +18,7 @@ from src.chunk_common import (  # noqa: E402
     LAW_DOCS,
     approx_tokens,
     count_tokens,
+    distinct_annex_labels,
 )
 from src.law_chunk_validate import self_test  # noqa: E402
 
@@ -175,9 +176,7 @@ def section4(chunks: list[dict]) -> None:
     for label, doc, exp in items:
         doc_chunks = [c for c in chunks if c["doc_no"] == doc]
         annex = [c for c in doc_chunks if c.get("chunk_type") == "annex" or "별표" in c["text"][:300]]
-        keys: set[str] = set()
-        for c in annex:
-            keys |= annex_key(c["text"])
+        keys = distinct_annex_labels(doc_chunks, doc)
         ids = ",".join(c["chunk_id"] for c in annex[:3])
         ok = len(keys) >= exp or (exp == 1 and len(annex) >= 1)
         quote = GUIDE_CH6_QUOTES.get(doc, "")

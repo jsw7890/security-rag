@@ -10,8 +10,11 @@ MID_END = re.compile(
 )
 
 
-def law_chunk_start_ok(text: str) -> bool:
+def law_chunk_start_ok(text: str, chunk_type: str | None = None) -> bool:
     t = (text or "").lstrip()
+    if chunk_type == "annex":
+        if t.startswith("|") or t.startswith("■") or "별표" in t[:120]:
+            return True
     if LAW_START.match(t[:80]):
         return True
     return bool(re.match(r"^제\d+조", t[:40]))
@@ -31,11 +34,11 @@ def law_chunk_end_ok(text: str) -> bool:
     return True
 
 
-def validate_law_chunk(text: str) -> list[str]:
+def validate_law_chunk(text: str, chunk_type: str | None = None) -> list[str]:
     issues: list[str] = []
-    if not law_chunk_start_ok(text):
+    if not law_chunk_start_ok(text, chunk_type):
         issues.append("bad_start")
-    if not law_chunk_end_ok(text):
+    if chunk_type != "annex" and not law_chunk_end_ok(text):
         issues.append("mid_end")
     return issues
 

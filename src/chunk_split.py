@@ -58,6 +58,19 @@ def split_annex_text(head: str, body: str, max_tok: int = LAW_SPLIT_TOK) -> list
     lines = body.splitlines()
     if not lines:
         return [f"{head}\n{body}".strip()]
+    if any(ln.strip().startswith("|") for ln in lines):
+        rows = [ln for ln in lines if ln.strip().startswith("|")]
+        if rows:
+            head_rows = rows[:2]
+            data = rows[2:] if len(rows) > 2 and "---" in rows[1] else rows[1:]
+            out: list[str] = []
+            prefix = head + "\n" + "\n".join(head_rows)
+            for i in range(0, len(data), ANNEX_ROW_GROUP):
+                group = data[i : i + ANNEX_ROW_GROUP]
+                body_part = "\n".join(group)
+                for piece in split_with_header(prefix.strip(), body_part, max_tok):
+                    out.append(piece)
+            return out or [f"{head}\n{body}".strip()]
     header_rows: list[str] = []
     data_rows: list[str] = []
     for ln in lines:

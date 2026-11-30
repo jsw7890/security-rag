@@ -21,15 +21,19 @@ from src.chunk_common import (
     write_doc_chunks,
 )
 from src.chunk_split import LAW_SPLIT_TOK, split_annex_text, split_with_header
+from src.pdf_tables import LAW_MD_DOCS, merge_annex_body
 
 ROOT = Path(__file__).resolve().parents[1]
 
 ARTICLE_START = re.compile(
-    r"(?:^|\n)(제\d+조(?:의\d+)?\s*\([^)]+\)|[【\[]별표[^\]\】]*[\]】]?|별표\s*\d+(?:의\d+)?(?=\s|[\n\(]))"
+    r"(?:^|\n)(제\d+조(?:의\d+)?\s*\([^)]+\)|【별표】[^\n]*|[【\[]별표[^\]\】]*[\]】]?|■[^\n]*\[별표[^\]]*\]|별표\s*\d+(?:\s*의\s*\d+)?(?=\s|[\n\(]))"
 )
+ANNEX_SUB = re.compile(r"(?:^|\n)(\[?별표\s*\d+(?:\s*의\s*\d+)?[^\n\]]*\]?)")
 HANG_SPLIT = re.compile(r"(?=(?:①|②|③|④|⑤|⑥|⑦|⑧|⑨|⑩|⑪|⑫|⑬|⑭|⑮))")
 TOKEN_SPLIT = LAW_SPLIT_TOK
-DOC35_EFF_RE = re.compile(r"\[?시행일\s*:\s*2027\s*\.\s*4\s*\.\s*1\s*\.?\s*\]?")
+DOC35_EFF_RE = re.compile(
+    r"(?:\[?시행일\s*:\s*2027\s*\.\s*4\s*\.\s*1|2027년\s*4월\s*1일)"
+)
 DOC35_NOTE = "일부 조항 2027.4.1 시행(조항 미특정)"
 
 DOC_NOTES = {
@@ -73,6 +77,34 @@ def parse_article_no(head: str, hang_prefix: str = "") -> str:
     return head.strip()[:40]
 
 
+def annex_segments(head_line: str, body: str) -> list[tuple[str, str]]:
+    """한 블록에 별표가 여러 개면 분리."""
+    full = f"{head_line}\n{body}".strip()
+    subs = list(ANNEX_SUB.finditer(full))
+    if len(subs) <= 1:
+        return [(head_line, body)]
+    out: list[tuple[str, str]] = []
+    for i, m in enumerate(subs):
+        s = m.start()
+        e = subs[i + 1].start() if i + 1 < len(subs) else len(full)
+        seg = full[s:e].strip()
+        h = seg.split("\n", 1)[0].strip()
+        b = seg[len(h) :].strip() if "\n" in seg else ""
+        out.append((h, b))
+    return out
+
+
+def page_span(index: list[tuple[int, int, str]], start: int, end: int) -> list[int]:
+    pns: set[int] = set()
+    for off, pn, _ in index:
+        if start <= off < end:
+            pns.add(pn)
+    if not pns:
+        pn, _ = page_at_offset(index, start)
+        pns.add(pn)
+    return sorted(pns)
+
+
 def hang_in_chunk(text: str) -> str:
     m = re.search(r"(①|②|③|④|⑤|⑥|⑦|⑧|⑨|⑩)", text[:200])
     return m.group(1) if m else ""
@@ -101,10 +133,28 @@ def chunk_law_doc(entry: dict) -> list[dict]:
             continue
         head_line = block.split("\n", 1)[0].strip()
         body = block[len(head_line) :].strip() if "\n" in block else ""
-        is_annex = "별표" in head_line[:20]
+        is_annex = (
+            "별표" in head_line[:40]
+            or head_line.startswith("【")
+            or head_line.startswith("■")
+        )
         chunk_type = "annex" if is_annex else "article"
         if is_annex:
-            text_pieces = split_annex_text(head_line, body, TOKEN_SPLIT)
+            text_pieces = []
+            for h, b in annex_segments(head_line, body):
+                if doc_no in LAW_MD_DOCS:
+                    pns = page_span(index, start, end)
+                    merged, used_md = merge_annex_body(
+                        entry["file_name"], h, b, pns
+                    )
+                    if used_md:
+                        h2 = merged.split("\n", 1)[0]
+                        b2 = merged.split("\n", 1)[-1] if "\n" in merged else ""
+                        text_pieces.extend(
+                            split_annex_text(h2, b2, TOKEN_SPLIT)
+                        )
+                        continue
+                text_pieces.extend(split_annex_text(h, b, TOKEN_SPLIT))
         else:
             splits = split_long_article(head_line, body)
             text_pieces = [

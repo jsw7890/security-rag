@@ -74,6 +74,28 @@ ANNEX_DOC_EXPECTED: dict[str, int] = {
     "42": 1,
 }
 
+ANNEX_LABEL_RE = re.compile(r"별표\s*(\d+(?:\s*의\s*\d+)?)")
+ANNEX_BARE_RE = re.compile(r"[【\[]별표[\]】]")
+
+
+def normalize_annex_label(raw: str) -> str:
+    return re.sub(r"\s+", "", raw)
+
+
+def distinct_annex_labels(chunks: list[dict], doc_no: str) -> set[str]:
+    keys: set[str] = set()
+    for c in chunks:
+        if c["doc_no"] != doc_no:
+            continue
+        t = c.get("text") or ""
+        if "별표" not in t and "【별표" not in t:
+            continue
+        for m in ANNEX_LABEL_RE.finditer(t):
+            keys.add(normalize_annex_label(m.group(1)))
+        if ANNEX_BARE_RE.search(t):
+            keys.add("별표")
+    return keys
+
 AMEND_RE = re.compile(r"<개정\s+(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.")
 ARTICLE_HEAD_RE = re.compile(r"^(제\d+조(?:의\d+)?)\s*\(([^)]+)\)")
 ANNEX_HEAD_RE = re.compile(r"^(\[?별표\s*[\d의\s]+)\]?", re.MULTILINE)

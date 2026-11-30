@@ -66,7 +66,18 @@ def chunk_item_doc(entry: dict) -> list[dict]:
         start = m.start(1)
         end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         block = text[start:end].strip()
-        header = f"[{doc_no}] {code} {item_title}"
+        if doc_no == "11" and "인증기준" not in block[:1200]:
+            continue
+        if doc_no in ("04", "16", "17", "22", "28", "33") and len(block) < 120:
+            if "인증기준" not in block and "판단" not in block:
+                continue
+        parent = ""
+        if doc_no == "11":
+            zone = text[max(0, start - 400) : start]
+            sec = re.search(r"(\d\.\d)\.\s*([^\n]{2,40})", zone)
+            if sec and sec.group(1) in code:
+                parent = f" / {sec.group(1)} {sec.group(2).strip()}"
+        header = f"[{doc_no}] {code} {item_title}{parent}"
         pn, plab = page_at_offset(index, start)
         note = None
         if doc_no == "33" and any(p.get("ocr") for p in pages if p["page_number"] == pn):

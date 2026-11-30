@@ -10,7 +10,6 @@ from src.chunk_common import (
     LAW_DOCS,
     ROOT,
     base_chunk_fields,
-    approx_tokens,
     count_tokens,
     load_active_pages,
     load_registry,
@@ -20,13 +19,12 @@ from src.chunk_common import (
     title_from_entry,
     write_doc_chunks,
 )
+from src.guide_split import split_guide_body
 
 SECTION_RE = re.compile(
     r"(?:^|\n)((?:제\d+장|제\d+절|\d+\.\s+[가-힣]|본권|별권)[^\n]{0,50})"
 )
 ARTICLE_REF_RE = re.compile(r"(제\d+조(?:의\d+)?(?:[①-⑮])?)")
-MAX_TOK = 1200
-MIN_TOK = 800
 TRANSCRIBED_20 = (
     ROOT
     / "data/transcribed/20_암호_알고리즘_및_키_길이_이용_안내서_2018_전사본_Claude.md"
@@ -66,24 +64,19 @@ def chunk_guide_doc(entry: dict) -> list[dict]:
         if not segment:
             continue
         off = s
-        while segment:
-            piece = segment
-            rest = ""
-            if approx_tokens(piece) > MAX_TOK:
-                cut = int(len(piece) * MAX_TOK / max(approx_tokens(piece), 1))
-                cut = max(cut, len(piece) // 2)
-                bp = piece.rfind("\n\n", 0, cut)
-                if bp < MIN_TOK * 3:
-                    bp = cut
-                piece, rest = piece[:bp].strip(), piece[bp:].strip()
+        pn, plab = page_at_offset(index, off)
+        vol = guide_volumes(doc_no, pn, segment)
+        path = " > ".join(x for x in [vol, spath] if x)
+        art_m = ARTICLE_REF_RE.search(segment)
+        article_no = (
+            art_m.group(1)
+            if art_m and doc_no == "19"
+            else (art_m.group(1) if art_m else spath[:40])
+        )
+        header = f"[{doc_no}] {title_from_entry(entry)} / {path}"
+        for full in split_guide_body(header, segment):
             pn, plab = page_at_offset(index, off)
-            vol = guide_volumes(doc_no, pn, piece)
-            path = " > ".join(x for x in [vol, spath] if x)
-            art_m = ARTICLE_REF_RE.search(piece)
-            article_no = art_m.group(1) if art_m and doc_no == "19" else (art_m.group(1) if art_m else spath[:40])
             fields = base_chunk_fields(entry, seq)
-            header = f"[{doc_no}] {title_from_entry(entry)} / {path}"
-            full = f"{header}\n\n{piece}"
             chunks.append(
                 {
                     **fields,
@@ -93,16 +86,11 @@ def chunk_guide_doc(entry: dict) -> list[dict]:
                     "article_no": article_no,
                     "chunk_type": "section",
                     "text": full,
-                    "tokens": approx_tokens(full),
+                    "tokens": count_tokens(full),
                 }
             )
             seq += 1
-            off += len(piece)
-            if rest:
-                tail = piece[-180:] if len(piece) > 180 else piece
-                segment = (tail + "\n\n" + rest).strip()
-            else:
-                segment = ""
+            off += max(len(full) // 2, 1)
     return chunks
 
 
@@ -119,16 +107,9 @@ def chunk_doc20() -> list[dict]:
         i += 2
         if pn in (1, 15, 16):
             continue
-        buf = body.strip()
-        while buf:
-            take = buf
-            if approx_tokens(take) > MAX_TOK:
-                half = len(take) // 2
-                take, buf = take[:half].strip(), take[half - 180 :].strip()
-            else:
-                buf = ""
+        header = f"[20] {title_from_entry(entry)}"
+        for full in split_guide_body(header, body.strip()):
             fields = base_chunk_fields(entry, seq)
-            full = f"[20] {title_from_entry(entry)}\n\n{take}"
             chunks.append(
                 {
                     **fields,
@@ -138,7 +119,7 @@ def chunk_doc20() -> list[dict]:
                     "article_no": "전사본",
                     "chunk_type": "section",
                     "text": full,
-                    "tokens": approx_tokens(full),
+                    "tokens": count_tokens(full),
                     "note": "Claude 이미지 판독 전사본",
                     "source_file": "20_암호_알고리즘_및_키_길이_이용_안내서_2018.pdf",
                 }
