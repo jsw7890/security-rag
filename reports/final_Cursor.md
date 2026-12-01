@@ -1,6 +1,6 @@
 # 최종 보고서 — 정보보호 RAG (Phase 6)
 
-- 갱신: 2026-11-30 (KST)
+- 갱신: 2026-12-01 (KST)
 - 실행: Cursor Cloud Agent · 브랜치 `main`
 
 ---
@@ -17,34 +17,30 @@
 | ISMS-P 11번 | 항목 **101/101** (`chunk_item` `\d+\.\d+\.\d+` 수정) |
 | 색인 | Chroma `security_rag_v1` + Kiwi BM25, 개수 **일치** |
 
-## 2. 검색·평가 점수 (최종 고정)
+## 2. 검색·평가 점수 (최종 고정 · 튜닝 종료)
 
-고정 커밋·설정: `d2a4dc47216192fff41944eef65885a266c730fe` (`reports/phase7_generalize_Cursor.md`).
+고정 커밋: **`621a413152e1f9cfa7503c807100fadcfc40ba16`** (`reports/phase7_final_Cursor.md`).  
+이전 스냅샷: `d2a4dc4` — 주제별 표제 RRF·DOC_BOOST·구어 23키 (과적합 위험).
 
 | 세트 | hybrid top3 (boost ON) | boost OFF | 비고 |
 |------|------------------------|-----------|------|
-| 가이드 검증 6문항 | **6/6** | 4/6 | 개발·회귀 |
-| H1~H5 | **5/5** | 5/5 | **개발용** |
-| N1~N5 | **5/5** | 5/5 | **개발용(오염)** |
-| M1~M5 | **5/5** | 5/5 | **개발용(#15~)** |
-| **P1~P5 (홀드아웃)** | **3/5** | 3/5 | **일반화 판단 기준** — P1·P4 X |
+| 가이드 검증 6문항 | **2/6** | 2/6 | 개발·회귀 (DOC_BOOST 제거 영향) |
+| H1~H5 | 3/5 | 3/5 | **개발용** |
+| N1~N5 | 5/5 | 5/5 | **개발용(오염)** |
+| M1~M5 | 4/5 | 4/5 | **개발용** — M5 X (국외이전) |
+| P1~P5 | 3/5 | 3/5 | **개발용(#16~)** — P1·P4 X |
+| **Q1~Q6** | **4/6** | 4/6 | **홀드아웃 · 일반화 판단 기준** — Q5·Q6 X |
 
-**일반화 성능 판단 (#15)**
+**일반화 성능 판단 (#16)**
 
-- 검증·N·M 점수는 **과대평가** 가능 — **P 3/5**가 운영 홀드아웃.
-- **조문 표제·동의어·위탁/국외 RRF**로 M3·M5는 개발 세트에서 회복; P는 **수집 고지(제15)·이동형 영상(제25조의2)** 미달.
-- DOC_BOOST OFF 시 검증 6만 −2 → 숫자·ISMS 부스트 과적합 위험 잔존.
-
-**과적합 주의 (독립 검수 #13)**
-
-- `DOC_BOOST_RULES` 4규칙 중 3규칙은 검증 Q1~Q3·Q6과 **숫자·문구 중복** 가능 (`72시간`, `100만`, ISMS 의무).
-- `query_replacements.json` 신규 11키 중 H2/H3·**N 겨냥** 다수 — M 문항 키워드는 **사전·부스트에 없음** (`phase5_holdout_M_Cursor.md`).
-- `cef5d23`에서 **`DOC_BOOST` 전부 OFF** 토글·환경변수 **없음** — 동일 커밋 ablation **미실시**.
+- **Q 4/6**이 최종 홀드아웃. P·M·N·검증 6은 튜닝·회귀 모니터용만 사용.
+- 질문↔조문 표제 유사도만으로 위탁·국외 특화 규칙 대체 — M5 회복 실패, 검증 6은 6/6→2/6으로 하락(정직한 일반화 비용).
+- `DOC_BOOST_RULES` **빈 목록** — ON/OFF ablation 무의미(동일 점수).
 
 재현:
 
 ```bash
-.venv/bin/python scripts/run_phase5_improve_eval.py /tmp/phase5_improve.json
+.venv/bin/python scripts/run_phase7_matrix.py /tmp/phase7_matrix.json
 ```
 
 ## 3. 주요 구현 산출물
@@ -53,7 +49,7 @@
 |------|------|
 | 청킹 | `src/chunk_law.py`, `chunk_item.py`, `chunk_guide.py` |
 | 색인 | `src/build_index.py`, `scripts/phase4_build.py` |
-| 검색 | `src/search.py` — RRF, `legal_colloquial.json`, `search_text` 색인, `chat_local.py` |
+| 검색 | `src/search.py` — RRF, 표제 유사도, `legal_colloquial.json`(2키), `search_text`, `chat_local.py` |
 | 평가 | `src/evaluate.py`, `tests/eval_questions.yaml` |
 | 설정 | `config.yaml` |
 
@@ -66,13 +62,13 @@
 | ISMS 11번 | 101 항목 | `chunk_item` 정규식 수정 후 **101/101** |
 | Phase 5 튜닝 | 가이드 4.3 최소 | 검증 6 전용 부스트 **삭제**, 일반 의무형 rerank **추가** (`phase5_improve_Cursor.md`) |
 
-## 5. 남은 문제·리스크
+## 5. 남은 문제·리스크 (검색 튜닝 종료 — 향후 과제만)
 
-1. **과적합 위험**: 숫자·기한 `DOC_BOOST_RULES` 4규칙 + 구어 치환 일부가 검증·홀드아웃과 의미 중복 — `phase6_audit13_Cursor.md`.
-2. **rank1 vs top3**: 복수 기대 근거 질문은 rank1 O·top3 X 가능 (채점 정의상 정상).
-3. **청크**: 조문 ①② 합체·긴 가이드 분할 — 일부 질문에서 순위 흔들림.
-4. **OCR·저문자 쪽**: 간지·별지 분류에 의존 — 드물게 본문 누락 가능성.
-5. **Git 미포함**: 새 PC에서는 PDF + `phase4_build` 재실행 필요.
+1. **Q5·Q6**: 29 제39조(손해배상)·10 제4조(내부 관리계획) — 시행령 동음이의·「손해배상」 토큰 혼동.
+2. **검증 3·4·5·6·H4·H5·P1·P4·M5**: 개발 세트 미달 — 가이드 항목번호·ISMS·암호표·국외이전 등.
+3. **`query_replacements.json`**: H/N 오염 가능 — 별도 감사 권장(미실시).
+4. **rank1 vs top3**: 복수 기대 근거 질문은 rank1 O·top3 X 가능.
+5. **Git 미포함**: 새 PC — PDF + `enrich_search_text` + `phase4_build` (`scripts/setup_local.ps1` on Windows).
 
 ## 6. 다음 단계 (JSW님 결정)
 
@@ -85,8 +81,9 @@
 
 **로컬 PC에서 JSW님이 할 일 (최소)**
 
-- Windows: Python venv, Tesseract `kor`, PDF 40종 in `data/pdf/`, `phase4_build.py` 1회
-- (선택) Ollama 설치 후 답변 생성 실험
+- Windows: `powershell -ExecutionPolicy Bypass -File scripts\setup_local.ps1` → `scripts\run_chat.ps1 "질문"`
+- 또는 README 수동 절차 (venv, Tesseract `kor`, PDF 40종, `enrich_search_text` + `phase4_build`)
+- Ollama + `qwen2.5:3b` (없으면 상위 청크 미리보기만)
 
 ---
 
@@ -98,6 +95,6 @@
 | 2 | `phase2_*` |
 | 3 | `phase3_chunks_Cursor.md`, `phase3_audit9_precheck.txt` |
 | 4 | `phase4_index_Cursor.md` |
-| 5–7 | `phase5_*`, `phase6_audit13`, **`phase7_generalize_Cursor.md`** |
+| 5–7 | `phase5_*`, `phase6_audit13`, `phase7_generalize_Cursor.md`, **`phase7_final_Cursor.md`** |
 
-**Phase 6 완료**: 본 문서 + `README.md` 갱신.
+**Phase 7 검색 튜닝 종료**: `621a413` 고정, 본 문서 + `README.md` 갱신.

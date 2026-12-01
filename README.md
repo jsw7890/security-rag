@@ -16,7 +16,7 @@
 | 2 추출·OCR | 조건부 통과 | `reports/phase2_*` |
 | 3 청킹 | 통과 | `reports/phase3_chunks_Cursor.md` |
 | 4 임베딩 | Chroma + BM25 **5721** 청크 | `reports/phase4_index_Cursor.md` |
-| 5–7 검색·일반화 | 검증 6/6 · 홀드아웃 **P 3/5** | `reports/phase7_generalize_Cursor.md` |
+| 5–7 검색·일반화 | **튜닝 종료** · 홀드아웃 **Q 4/6** (`621a413`) | `reports/phase7_final_Cursor.md` |
 
 ## 설치
 
@@ -88,16 +88,20 @@ PDF 40종이 `data/pdf/`에 있을 때:
 
 ### 로컬 챗봇 (Ollama, 유료 API 없음)
 
-1. [Ollama for Windows](https://ollama.com/download) 설치 후:
+**Windows (1회 셋업 + 실행)**
 
 ```powershell
-ollama pull qwen2.5:3b
-cd security-rag
-.\.venv\Scripts\activate
-python -m src.chat_local "개인정보 유출 신고 기한은?"
+cd <repo-root>
+powershell -ExecutionPolicy Bypass -File scripts\setup_local.ps1
+powershell -ExecutionPolicy Bypass -File scripts\run_chat.ps1 "개인정보 유출 신고 기한은?"
 ```
 
-2. VM/Linux 동일 (`ollama` PATH 필요). 미설치 시 **상위 청크·인용 미리보기**만 출력.
+`setup_local.ps1`: venv, `pip install`, Tesseract `kor` 확인, `enrich_search_text` + `phase4_build`.  
+`run_chat.ps1`: Ollama·`qwen2.5:3b` 확인 후 `python -m src.chat_local`.
+
+수동 경로: [Ollama for Windows](https://ollama.com/download) → `ollama pull qwen2.5:3b` → `.venv\Scripts\activate` → `python -m src.chat_local "질문"`.
+
+Linux/macOS: README «설치»·«파이프라인» 동일. `ollama` 없으면 **상위 청크·인용 미리보기**만.
 
 3. 답변 규칙: hybrid **상위 8청크**만 근거, `[문서번호 · 문서명 · 조문 · 쪽]` 인용, 없으면 `문서에서 찾지 못함`.
 
