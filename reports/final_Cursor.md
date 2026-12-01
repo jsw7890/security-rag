@@ -19,20 +19,21 @@
 
 ## 2. 검색·평가 점수 (최종 고정)
 
-고정 커밋·설정: `cef5d231a7eb981184ed78af9e30a255433c3487` (`reports/phase5_improve_Cursor.md` 참고).
+고정 커밋·설정: `d2a4dc47216192fff41944eef65885a266c730fe` (`reports/phase7_generalize_Cursor.md`).
 
-| 세트 | hybrid top3 | 비고 |
-|------|-------------|------|
-| 가이드 검증 6문항 | **6/6** | `tests/eval_questions.yaml` |
-| 홀드아웃 H1~H5 (개발) | **5/5** | H2·H3 개선 과정에서 사용 |
-| N1~N5 | **5/5** | **개발용(오염)** — #12 치환에 처리방침·파기·14세·주민번호 등 **N 겨냥 포함** (`phase6_audit13`); **일반화 지표로 쓰지 않음** |
-| **M1~M5 (진짜 홀드아웃)** | **3/5** | 감독 신규 출제, hybrid **1회** (`reports/phase5_holdout_M_Cursor.md`) — **M3·M5 X** |
+| 세트 | hybrid top3 (boost ON) | boost OFF | 비고 |
+|------|------------------------|-----------|------|
+| 가이드 검증 6문항 | **6/6** | 4/6 | 개발·회귀 |
+| H1~H5 | **5/5** | 5/5 | **개발용** |
+| N1~N5 | **5/5** | 5/5 | **개발용(오염)** |
+| M1~M5 | **5/5** | 5/5 | **개발용(#15~)** |
+| **P1~P5 (홀드아웃)** | **3/5** | 3/5 | **일반화 판단 기준** — P1·P4 X |
 
-**일반화 성능 판단 (#14)**
+**일반화 성능 판단 (#15)**
 
-- 검증 6/6·N 5/5만으로는 **과대평가** — N은 튜닝 중 치환으로 오염됨.
-- **M 3/5** 기준: 고정 검색(`cef5d23`)은 **개인정보법 일상 의무 질문 일부(위탁 계약·국외 이전)에 약함**; 책임자·영향평가·열람은 top3 통과.
-- Phase 6 승인 전 **추가 개선은 별도 지시** 없이는 고정 커밋 유지 권장.
+- 검증·N·M 점수는 **과대평가** 가능 — **P 3/5**가 운영 홀드아웃.
+- **조문 표제·동의어·위탁/국외 RRF**로 M3·M5는 개발 세트에서 회복; P는 **수집 고지(제15)·이동형 영상(제25조의2)** 미달.
+- DOC_BOOST OFF 시 검증 6만 −2 → 숫자·ISMS 부스트 과적합 위험 잔존.
 
 **과적합 주의 (독립 검수 #13)**
 
@@ -52,7 +53,7 @@
 |------|------|
 | 청킹 | `src/chunk_law.py`, `chunk_item.py`, `chunk_guide.py` |
 | 색인 | `src/build_index.py`, `scripts/phase4_build.py` |
-| 검색 | `src/search.py` — RRF, `query_replacements.json`, 원문 우선·의무형 보조 |
+| 검색 | `src/search.py` — RRF, `legal_colloquial.json`, `search_text` 색인, `chat_local.py` |
 | 평가 | `src/evaluate.py`, `tests/eval_questions.yaml` |
 | 설정 | `config.yaml` |
 
@@ -97,6 +98,6 @@
 | 2 | `phase2_*` |
 | 3 | `phase3_chunks_Cursor.md`, `phase3_audit9_precheck.txt` |
 | 4 | `phase4_index_Cursor.md` |
-| 5–6 | `phase5_*`, **`phase5_holdout_M_Cursor.md`**, **`phase6_audit13_Cursor.md`** |
+| 5–7 | `phase5_*`, `phase6_audit13`, **`phase7_generalize_Cursor.md`** |
 
 **Phase 6 완료**: 본 문서 + `README.md` 갱신.

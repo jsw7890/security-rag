@@ -16,7 +16,7 @@
 | 2 추출·OCR | 조건부 통과 | `reports/phase2_*` |
 | 3 청킹 | 통과 | `reports/phase3_chunks_Cursor.md` |
 | 4 임베딩 | Chroma + BM25 **5721** 청크 | `reports/phase4_index_Cursor.md` |
-| 5 검색·평가 | hybrid 검증 6/6, 홀드아웃 통과 | `reports/phase5_improve_Cursor.md` |
+| 5–7 검색·일반화 | 검증 6/6 · 홀드아웃 **P 3/5** | `reports/phase7_generalize_Cursor.md` |
 
 ## 설치
 
@@ -82,7 +82,30 @@ PDF 40종이 `data/pdf/`에 있을 때:
 
 ```bash
 .venv/bin/python -m src.evaluate
-.venv/bin/python scripts/run_phase5_improve_eval.py /tmp/phase5_improve.json
+.venv/bin/python scripts/run_phase7_matrix.py /tmp/phase7_matrix.json
+# DOC_BOOST ablation: SECURITY_RAG_DISABLE_DOC_BOOST=1 python scripts/run_phase7_matrix.py ...
+```
+
+### 로컬 챗봇 (Ollama, 유료 API 없음)
+
+1. [Ollama for Windows](https://ollama.com/download) 설치 후:
+
+```powershell
+ollama pull qwen2.5:3b
+cd security-rag
+.\.venv\Scripts\activate
+python -m src.chat_local "개인정보 유출 신고 기한은?"
+```
+
+2. VM/Linux 동일 (`ollama` PATH 필요). 미설치 시 **상위 청크·인용 미리보기**만 출력.
+
+3. 답변 규칙: hybrid **상위 8청크**만 근거, `[문서번호 · 문서명 · 조문 · 쪽]` 인용, 없으면 `문서에서 찾지 못함`.
+
+### 조문 표제 재색인 (색인 개선 후)
+
+```bash
+.venv/bin/python scripts/enrich_search_text.py
+.venv/bin/python scripts/phase4_build.py
 ```
 
 ## 문서 교체·재색인
