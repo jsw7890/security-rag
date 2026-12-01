@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pickle
 import re
 import sys
@@ -35,7 +36,7 @@ DOC_BOOST_RULES: list[tuple[re.Pattern[str], list[str]]] = [
     ),
     (
         re.compile(
-            r"(?:ISMS|정보보호\s*관리체계).*(?:의무\s*대상|대상인가|의무인가)"
+            r"(?:ISMS|정보보호\s*관리체계).*(?:의무\s*대상|대상인가)"
             r"|인증\s*의무\s*대상"
         ),
         ["31", "35"],
@@ -50,6 +51,8 @@ DEVSEC_TOPIC = re.compile(r"취약점|진단|CWE|코드\s*삽입|시큐어\s*코
 GUIDE_OPERATIONAL = re.compile(
     r"랜섬웨어|가명정보|침해사고\s*대응|해킹\s*대응|감염\s*됐|감염되"
 )
+CONTRACT_Q = re.compile(r"위탁|수탁|맡기|맡겨|하도급")
+OVERSEAS_Q = re.compile(r"국외|해외(?:로)?\s*(?:보내|이전|전송)|국가\s*밖")
 CERT_OBLIGATION = re.compile(
     r"(?:ISMS|정보보호\s*관리체계).*(?:의무\s*대상|대상인가|의무인가)"
     r"|인증\s*의무\s*대상"
@@ -58,7 +61,19 @@ CERT_OBLIGATION = re.compile(
 
 def load_replacements() -> dict[str, str]:
     path = ROOT / "src/query_replacements.json"
-    return json.loads(path.read_text(encoding="utf-8"))
+    base = json.loads(path.read_text(encoding="utf-8"))
+    colloquial = ROOT / "src/legal_colloquial.json"
+    if colloquial.exists():
+        base = {**base, **json.loads(colloquial.read_text(encoding="utf-8"))}
+    return base
+
+
+def doc_boost_enabled() -> bool:
+    return os.environ.get("SECURITY_RAG_DISABLE_DOC_BOOST", "").lower() not in (
+        "1",
+        "true",
+        "yes",
+    )
 
 
 def apply_replacements(query: str) -> str:
@@ -301,8 +316,57 @@ class HybridSearcher:
                 if dtype == "법령" and ("제30조" in art or "제30조" in text[:400]):
                     sc *= 1.24
 
+            if CONTRACT_Q.search(q) and not re.search(r"인증기준|항목|2\.\d", q):
+                if c.get("chunk_type") == "item" and dno in ("11", "04"):
+                    sc *= 0.72
+                heading = c.get("article_heading") or ""
+                if "개인정보" in q and dno == "12" and dtype == "법령":
+                    sc *= 0.68
+                if "업무위탁" in heading or "업무위탁" in text[:120]:
+                    if dtype == "법령" and dno == "29":
+                        sc *= 1.32
+                elif dtype == "법령" and (
+                    "처리 업무를 위탁" in text or "업무위탁" in text
+                ):
+                    sc *= 1.18
+            if OVERSEAS_Q.search(q):
+                if dtype == "법령" and (
+                    "국외 이전" in text or "국외로 이전" in text
+                ):
+                    sc *= 1.22
+
             out_list.append((cid, sc))
         return out_list
+
+    def _law_heading_bm25_boost(
+        self, query: str, include_finance: bool, heading_kw: str, top_k: int = 10
+    ) -> list[str]:
+        """법령 조문 표제 키워드(위탁·국외이전 등) BM25 상위."""
+        if heading_kw not in apply_replacements(query):
+            return []
+        payload = self.bm25()
+        qtok = kiwi_tokenize(apply_replacements(query))
+        scores = payload["bm25"].get_scores(qtok)
+        ranked = np.argsort(scores)[::-1]
+        by_id = self.chunks_by_id()
+        allowed = self._allowed_ids(include_finance)
+        out: list[str] = []
+        for idx in ranked:
+            cid = payload["chunk_ids"][idx]
+            if allowed is not None and cid not in allowed:
+                continue
+            c = by_id[cid]
+            if c.get("doc_type") != "법령":
+                continue
+            dom = c.get("domain") or []
+            if isinstance(dom, list) and "개인정보" not in dom:
+                continue
+            head = c.get("article_heading") or ""
+            if heading_kw in head or heading_kw in (c.get("text") or "")[:160]:
+                out.append(cid)
+            if len(out) >= top_k:
+                break
+        return out
 
     def _original_law_reg_boost(
         self, query: str, include_finance: bool, top_k: int = 12
@@ -340,6 +404,8 @@ class HybridSearcher:
     def doc_boost_lists(
         self, query: str, include_finance: bool
     ) -> list[list[str]]:
+        if not doc_boost_enabled():
+            return []
         extra: list[list[str]] = []
         for pat, docs in DOC_BOOST_RULES:
             if not pat.search(query):
@@ -408,6 +474,17 @@ class HybridSearcher:
             if law_reg:
                 rank_lists.append(law_reg)
                 weights.append(2.2)
+            rq = apply_replacements(query)
+            if CONTRACT_Q.search(rq) and "개인정보" in rq:
+                ent = self._law_heading_bm25_boost(query, include_finance, "위탁")
+                if ent:
+                    rank_lists.append(ent)
+                    weights.append(2.4)
+            if OVERSEAS_Q.search(rq):
+                osea = self._law_heading_bm25_boost(query, include_finance, "국외")
+                if osea:
+                    rank_lists.append(osea)
+                    weights.append(2.4)
 
         fused = self.rrf(rank_lists, weights)
         by_id = self.chunks_by_id()

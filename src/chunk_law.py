@@ -21,6 +21,7 @@ from src.chunk_common import (
     write_doc_chunks,
 )
 from src.chunk_split import LAW_SPLIT_TOK, split_annex_text, split_with_header
+from src.index_text import build_search_text, extract_article_heading
 from src.pdf_tables import LAW_MD_DOCS, merge_annex_body
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -178,12 +179,14 @@ def chunk_law_doc(entry: dict) -> list[dict]:
                         f"{doc_note}; {DOC35_NOTE}" if doc_note else DOC35_NOTE
                     )
             fields = base_chunk_fields(entry, seq)
+            heading = extract_article_heading(full_text)
             chunk = {
                 **fields,
                 "page_number": pn,
                 "page_label": plab or None,
                 "section_path": "부칙" if "부칙" in head_line[:6] else head_line[:60],
                 "article_no": article_no,
+                "article_heading": heading or None,
                 "chunk_type": chunk_type,
                 "text": full_text,
                 "tokens": count_tokens(full_text),
@@ -191,6 +194,7 @@ def chunk_law_doc(entry: dict) -> list[dict]:
                 "effective_date": eff,
                 "note": note,
             }
+            chunk["search_text"] = build_search_text(chunk)
             chunks.append(chunk)
             seq += 1
     return chunks

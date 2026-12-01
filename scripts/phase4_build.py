@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.chunk_common import load_config, ROOT
 from src.bm25_kiwi import kiwi_tokenize
+from src.index_text import build_search_text
 from rank_bm25 import BM25Okapi
 
 PROGRESS_NAME = "phase4_progress.json"
@@ -105,7 +106,7 @@ def build_chroma(
 
     for doc_no in sorted(by_doc):
         batch = by_doc[doc_no]
-        texts = [c["text"] for c in batch]
+        texts = [c.get("search_text") or build_search_text(c) for c in batch]
         embs = model.encode(
             texts,
             normalize_embeddings=bool(cfg["embedding"]["normalize"]),
@@ -136,7 +137,10 @@ def build_bm25(chunks: list[dict], cfg: dict, prog: dict, progress_file: Path) -
         print("bm25: already built, skip")
         return bm25_path
     corpus_ids = [c["chunk_id"] for c in chunks]
-    tokenized = [kiwi_tokenize(c["text"]) for c in tqdm(chunks, desc="bm25 tokenize")]
+    tokenized = [
+        kiwi_tokenize(c.get("search_text") or build_search_text(c))
+        for c in tqdm(chunks, desc="bm25 tokenize")
+    ]
     bm25 = BM25Okapi(tokenized)
     payload = {
         "chunk_ids": corpus_ids,
