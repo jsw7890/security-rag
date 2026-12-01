@@ -22,40 +22,21 @@ sys.path.insert(0, str(ROOT))
 
 from src.bm25_kiwi import kiwi_tokenize
 from src.chunk_common import load_config, ROOT as REPO_ROOT
+from src.index_text import extract_article_heading
 
 FINANCE_KW = re.compile(
     r"결제|전자금융|PG|카드|송금|전자금융거래|EFARS|사고보고|핀테크|금융감독|망분리"
 )
-# 가이드 v2 §4.3 숫자·기한 보조 검색(일반 규칙만; 항목코드·검증질문 전용 패턴 제거)
-DOC_BOOST_RULES: list[tuple[re.Pattern[str], list[str]]] = [
-    (re.compile(r"72\s*시간|유출.*(신고|통지)"), ["29", "30", "15"]),
-    (re.compile(r"24\s*시간|EFARS|정보기술부문.*사고"), ["40", "41"]),
-    (
-        re.compile(r"100\s*만\s*명|일일평균.*100만|인터넷망\s*차단"),
-        ["10", "19", "31", "35"],
-    ),
-    (
-        re.compile(
-            r"(?:ISMS|정보보호\s*관리체계).*(?:의무\s*대상|대상인가)"
-            r"|인증\s*의무\s*대상"
-        ),
-        ["31", "35"],
-    ),
-]
+# 지시 #16: 검증 6문항 겨냥 DOC_BOOST 제거(숫자·ISMS 등 과적합). ablation 호환용 빈 목록.
+DOC_BOOST_RULES: list[tuple[re.Pattern[str], list[str]]] = []
 
 OBLIGATION_Q = re.compile(
     r"(어떻게|무엇을|얼마(?:나)?|언제|적어야|해야\s*해|해야\s*하|할\s*수\s*있|보관해야)"
 )
 DEVSEC_TOPIC = re.compile(r"취약점|진단|CWE|코드\s*삽입|시큐어\s*코딩")
-# 침해·운영 대응은 단행 가이드(랜섬웨어 등)가 법령 의무질문보다 적합
+# 단행 침해·가이드형 질문(의무 조문 vs 운영 가이드 구분, 주제 키워드 목록 없음)
 GUIDE_OPERATIONAL = re.compile(
-    r"랜섬웨어|가명정보|침해사고\s*대응|해킹\s*대응|감염\s*됐|감염되"
-)
-CONTRACT_Q = re.compile(r"위탁|수탁|맡기|맡겨|하도급")
-OVERSEAS_Q = re.compile(r"국외|해외(?:로)?\s*(?:보내|이전|전송)|국가\s*밖")
-CERT_OBLIGATION = re.compile(
-    r"(?:ISMS|정보보호\s*관리체계).*(?:의무\s*대상|대상인가|의무인가)"
-    r"|인증\s*의무\s*대상"
+    r"랜섬웨어|침해사고\s*대응|해킹\s*대응|감염\s*됐|감염되"
 )
 
 
@@ -282,91 +263,55 @@ class HybridSearcher:
                 if dno in ("33", "04") and c.get("chunk_type") == "item":
                     sc *= 0.82
 
-            # 주제-본문 적합(문서번호가 아닌 조문 키워드)
-            if "비밀번호" in q and ("저장" in q or "DB" in query or "암호" in q):
-                if "비밀번호" in text and (
-                    "일방향" in text or "암호화" in text or "인증정보" in text
-                ):
-                    if dtype in ("규정", "법령"):
-                        sc *= 1.22
-            if "영상정보" in q or "CCTV" in query:
-                if "고정형 영상정보" in text or "영상정보처리기기" in text:
-                    if dtype == "법령":
-                        sc *= 1.18
-
             if GUIDE_OPERATIONAL.search(q):
                 if "랜섬웨어" in q and "랜섬웨어" in text:
                     if dtype in ("가이드", "안내서", "지침"):
-                        sc *= 1.28
-                if "가명정보" in q and "가명정보" in text:
-                    if dtype in ("가이드", "법령"):
-                        sc *= 1.12
+                        sc *= 1.2
 
-            if CERT_OBLIGATION.search(q) and not re.search(
-                r"인증기준|항목|2\.\d", q
-            ):
-                if c.get("chunk_type") == "item" and dno == "11":
-                    sc *= 0.78
-                art = c.get("article_no") or ""
-                if dtype == "법령" and re.search(r"제47조|제49조", art + text):
-                    sc *= 1.2
-
-            if "처리방침" in q and "처리방침" in text:
-                art = c.get("article_no") or ""
-                if dtype == "법령" and ("제30조" in art or "제30조" in text[:400]):
-                    sc *= 1.24
-
-            if CONTRACT_Q.search(q) and not re.search(r"인증기준|항목|2\.\d", q):
-                if c.get("chunk_type") == "item" and dno in ("11", "04"):
-                    sc *= 0.72
-                heading = c.get("article_heading") or ""
-                if "개인정보" in q and dno == "12" and dtype == "법령":
-                    sc *= 0.68
-                if "업무위탁" in heading or "업무위탁" in text[:120]:
-                    if dtype == "법령" and dno == "29":
-                        sc *= 1.32
-                elif dtype == "법령" and (
-                    "처리 업무를 위탁" in text or "업무위탁" in text
-                ):
-                    sc *= 1.18
-            if OVERSEAS_Q.search(q):
-                if dtype == "법령" and (
-                    "국외 이전" in text or "국외로 이전" in text
-                ):
-                    sc *= 1.22
+            sim = self._heading_similarity(query, c)
+            if dtype == "법령" and pri == "원문" and sim > 0:
+                sc *= 1.0 + 0.14 * min(sim, 3.0)
 
             out_list.append((cid, sc))
         return out_list
 
-    def _law_heading_bm25_boost(
-        self, query: str, include_finance: bool, heading_kw: str, top_k: int = 10
+    def _heading_similarity(self, query: str, chunk: dict) -> float:
+        """질문 토큰 ↔ 조문 표제·번호 겹침(주제 키워드 목록 없음)."""
+        qtok = set(kiwi_tokenize(apply_replacements(query)))
+        if not qtok:
+            return 0.0
+        head = chunk.get("article_heading") or extract_article_heading(
+            chunk.get("text") or ""
+        )
+        art = chunk.get("article_no") or ""
+        htab = set(kiwi_tokenize(f"{head} {art}"))
+        if not htab:
+            return 0.0
+        inter = len(qtok & htab)
+        for t in qtok:
+            if len(t) >= 2 and t in head:
+                inter += 1
+        if inter == 0:
+            return 0.0
+        return inter / max(1.0, len(qtok) ** 0.5)
+
+    def _law_heading_similarity_rrf(
+        self, query: str, include_finance: bool, top_k: int = 14
     ) -> list[str]:
-        """법령 조문 표제 키워드(위탁·국외이전 등) BM25 상위."""
-        if heading_kw not in apply_replacements(query):
-            return []
-        payload = self.bm25()
-        qtok = kiwi_tokenize(apply_replacements(query))
-        scores = payload["bm25"].get_scores(qtok)
-        ranked = np.argsort(scores)[::-1]
+        """전체 법령 원문 청크를 표제 유사도로 순위화해 RRF에 추가."""
         by_id = self.chunks_by_id()
         allowed = self._allowed_ids(include_finance)
-        out: list[str] = []
-        for idx in ranked:
-            cid = payload["chunk_ids"][idx]
+        scored: list[tuple[str, float]] = []
+        for cid, c in by_id.items():
             if allowed is not None and cid not in allowed:
                 continue
-            c = by_id[cid]
-            if c.get("doc_type") != "법령":
+            if c.get("doc_type") != "법령" or c.get("source_priority") != "원문":
                 continue
-            dom = c.get("domain") or []
-            if isinstance(dom, list) and "개인정보" not in dom:
-                continue
-            head = c.get("article_heading") or ""
-            if heading_kw in head or heading_kw in (c.get("text") or "")[:160]:
-                out.append(cid)
-            if len(out) >= top_k:
-                break
-        return out
+            sim = self._heading_similarity(query, c)
+            if sim > 0:
+                scored.append((cid, sim))
+        scored.sort(key=lambda x: (-x[1], x[0]))
+        return [cid for cid, _ in scored[:top_k]]
 
     def _original_law_reg_boost(
         self, query: str, include_finance: bool, top_k: int = 12
@@ -375,7 +320,7 @@ class HybridSearcher:
         rq = apply_replacements(query)
         if not OBLIGATION_Q.search(rq):
             return []
-        if GUIDE_OPERATIONAL.search(rq) or CERT_OBLIGATION.search(rq):
+        if GUIDE_OPERATIONAL.search(rq):
             return []
         payload = self.bm25()
         qtok = kiwi_tokenize(apply_replacements(query))
@@ -473,18 +418,11 @@ class HybridSearcher:
             law_reg = self._original_law_reg_boost(query, include_finance)
             if law_reg:
                 rank_lists.append(law_reg)
-                weights.append(2.2)
-            rq = apply_replacements(query)
-            if CONTRACT_Q.search(rq) and "개인정보" in rq:
-                ent = self._law_heading_bm25_boost(query, include_finance, "위탁")
-                if ent:
-                    rank_lists.append(ent)
-                    weights.append(2.4)
-            if OVERSEAS_Q.search(rq):
-                osea = self._law_heading_bm25_boost(query, include_finance, "국외")
-                if osea:
-                    rank_lists.append(osea)
-                    weights.append(2.4)
+                weights.append(2.0)
+            head_sim = self._law_heading_similarity_rrf(query, include_finance)
+            if head_sim:
+                rank_lists.append(head_sim)
+                weights.append(2.1)
 
         fused = self.rrf(rank_lists, weights)
         by_id = self.chunks_by_id()

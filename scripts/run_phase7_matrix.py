@@ -37,12 +37,20 @@ DEV_M = [
     {"id": "M4", "query": "정보주체가 자기 개인정보 열람을 요구하면 어떻게 처리해야 해?", "finance": False, "expect": [{"doc_no": "29", "article_patterns": ["제35조"]}]},
     {"id": "M5", "query": "개인정보를 해외로 보내려면 어떻게 해야 해?", "finance": False, "expect": [{"doc_no": "29", "article_patterns": ["제28조의8"]}]},
 ]
-HOLDOUT_P = [
+DEV_P = [
     {"id": "P1", "query": "개인정보 수집 동의를 받을 때 정보주체에게 꼭 알려야 하는 건?", "finance": False, "expect": [{"doc_no": "29", "article_patterns": ["제15조"]}]},
     {"id": "P2", "query": "개인정보를 원래 목적 말고 다른 데 쓰거나 남에게 줄 수 있는 경우는?", "finance": False, "expect": [{"doc_no": "29", "article_patterns": ["제18조"]}]},
     {"id": "P3", "query": "건강 정보 같은 민감정보는 언제 처리할 수 있어?", "finance": False, "expect": [{"doc_no": "29", "article_patterns": ["제23조"]}]},
     {"id": "P4", "query": "드론이나 블랙박스처럼 움직이는 카메라로 촬영할 때 지켜야 할 건?", "finance": False, "expect": [{"doc_no": "29", "article_patterns": ["제25조의2"]}]},
     {"id": "P5", "query": "내 개인정보 처리를 멈춰 달라고 요구하면 회사는 어떻게 해야 해?", "finance": False, "expect": [{"doc_no": "29", "article_patterns": ["제37조"]}]},
+]
+HOLDOUT_Q = [
+    {"id": "Q1", "query": "고객 정보를 협력사에 넘길 때 동의 받으면서 알려야 할 건?", "finance": False, "expect": [{"doc_no": "29", "article_patterns": ["제17조"]}]},
+    {"id": "Q2", "query": "가명처리한 정보는 동의 없이 쓸 수 있어?", "finance": False, "expect": [{"doc_no": "29", "article_patterns": ["제28조의2"]}]},
+    {"id": "Q3", "query": "여권번호 같은 고유식별정보는 어떻게 처리해야 해?", "finance": False, "expect": [{"doc_no": "29", "article_patterns": ["제24조"]}]},
+    {"id": "Q4", "query": "내 개인정보를 삭제해 달라고 하면 회사는 어떻게 해야 해?", "finance": False, "expect": [{"doc_no": "29", "article_patterns": ["제36조"]}]},
+    {"id": "Q5", "query": "개인정보 때문에 피해를 보면 손해배상 받을 수 있어?", "finance": False, "expect": [{"doc_no": "29", "article_patterns": ["제39조"]}]},
+    {"id": "Q6", "query": "내부 관리계획에는 어떤 내용이 들어가야 해?", "finance": False, "expect": [{"doc_no": "10", "article_patterns": ["제4조"]}]},
 ]
 
 
@@ -70,7 +78,8 @@ def main() -> int:
             run_block(searcher, "dev_H", DEV_H),
             run_block(searcher, "dev_N", DEV_N),
             run_block(searcher, "dev_M", DEV_M),
-            run_block(searcher, "holdout_P", HOLDOUT_P),
+            run_block(searcher, "dev_P", DEV_P),
+            run_block(searcher, "holdout_Q", HOLDOUT_Q),
         ]
         results[label] = blocks
     out.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
