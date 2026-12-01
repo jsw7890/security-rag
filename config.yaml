@@ -1,0 +1,56 @@
+# 계획서(01)와 가이드 v2에서 확정된 값만 적는다.
+# 이 환경에서 확인되지 않은 값은 넣지 않는다.
+
+project:
+  name: security-rag
+  # 계획서는 Python 3.11. 이 실행 환경에서 확인된 인터프리터는 3.12.3.
+  python_observed: "3.12.3"
+
+drive:
+  folder_name: 정보보호
+  folder_id: 1wSpMLAdoUWq4kjQ25hGfPqoooUMAuvy0
+
+paths:
+  guide_dir: data/guide
+  ref_md_dir: data/ref_md
+  pdf_dir: data/pdf
+  transcribed_dir: data/transcribed
+  registry: out/registry/doc_registry.json
+  pages_dir: out/pages
+  chunks: out/chunks/chunks.jsonl
+  chroma_dir: out/index/chroma
+  bm25_path: out/index/bm25.pkl
+  reports_dir: reports
+
+chunk:
+  guide_min_tokens: 800
+  guide_max_tokens: 1200
+  guide_overlap_min_tokens: 150
+  guide_overlap_max_tokens: 200
+  law_split_over_tokens: 1200
+  empty_page_max_chars: 20
+
+embedding:
+  model: BAAI/bge-m3
+  dimensions: 1024
+  normalize: true
+  # 계획서: bge-m3 토크나이저는 XLM-RoBERTa.
+  tokenizer_family: XLM-RoBERTa
+
+index:
+  collection: security_rag_v1
+  vector_top_k: 30
+  bm25_top_k: 30
+  result_top_k: 8
+  fusion: rrf
+
+ocr:
+  engine: tesseract
+  lang: kor+eng
+  psm: 6
+  dpi: 300
+  # 계획서: pdf2image 또는 PyMuPDF 렌더링. 쪽 이미지는 PyMuPDF로 만든다.
+  renderer: pymupdf
+
+search:
+  exclude_finance_by_default: true

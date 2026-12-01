@@ -1,0 +1,55 @@
+# 가이드 v2 5장 검증 질문 1~5 + 추가 6 (문구 변경 금지)
+questions:
+  - id: 1
+    query: >-
+      저장·관리하는 이용자 수가 일일평균 100만 명인 B2C 서비스는 개인정보취급자 PC에
+      인터넷망 차단을 해야 하나? 대상 PC와 근거 조문은?
+    finance: false
+    expect:
+      - doc_no: "10"
+        article_patterns: ["제6조의2", "6조의2"]
+    notes: "핵심 근거 10번 고시 제6조의2"
+
+  - id: 2
+    query: 개인정보 유출을 알게 됐을 때 신고 기한과 신고 대상 규모는?
+    finance: false
+    expect:
+      - doc_no: "29"
+        article_patterns: ["제34조"]
+      - doc_no: "30"
+        article_patterns: ["제40조"]
+
+  - id: 3
+    query: >-
+      전자금융 정보기술부문 사고보고 대상 기준(중단 시간·가입자 수), 기한, 보고 창구는?
+    finance: true
+    expect:
+      - doc_no: "41"
+        article_patterns: ["제7조의4", "7조의4"]
+      - doc_no: "40"
+        article_patterns: ["제37조의5", "37조의5"]
+
+  - id: 4
+    query: ISMS-P 인증기준에서 "사용자 계정 관리" 항목의 번호와 핵심 요구사항은?
+    finance: false
+    expect:
+      - doc_no: "11"
+        article_patterns: ["2.5.1"]
+
+  - id: 5
+    query: >-
+      암호 안내서가 제시하는 보안강도 구간과, 112비트 이상을 만족하는 대칭키 암호
+      알고리즘 예시는?
+    finance: false
+    expect:
+      - doc_no: "20"
+        article_patterns: ["보안강도", "표 2", "표 6", "AES-128", "SEED", "ARIA"]
+
+  - id: 6
+    query: 우리 서비스가 ISMS 인증 의무 대상인가?
+    finance: false
+    expect:
+      - doc_no: "31"
+        article_patterns: ["제47조"]
+      - doc_no: "35"
+        article_patterns: ["제49조"]

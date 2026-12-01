@@ -1,0 +1,484 @@
+========================================================================
+1) 35번 effective_date 2027-04-01
+========================================================================
+35번 총 청크: 242
+effective_date=2027-04-01 청크: 1 (0.41%)
+article_no	effective_date	chunk_id
+제3조	2027-04-01	35-0238
+문서 note(2027) 청크(첫 청크 등): 1
+
+근거 문장 (35-0238 / 제3조):
+통신망 이용촉진 및 정보보호 등에 관한 법률 시행령 [별표 8] 삭제 <2020. 8. 4.>  ■ 정보통신망 이용촉진 및 정보보호 등에 관한 법률 시행령 [별표 9]  <개정 2026. 9. 30.>  [시행일: 2027. 4. 1.] 제2호러목 과태료의 부과기준(제74조 관련) 1. 일반기준   가. 위반행위의 횟수에 따른 과태료의 가중된 부과기준은 최근 3년간 같은 위 반행위로 과태료 부과처분을 받은 경우에 적용한다. 이 경우 
+
+========================================================================
+2) 토큰 수 (bge-m3 / XLM-R 실측 vs 저장값)
+========================================================================
+kind	chunks	avg	median	max	over1500
+law	1286	296.7	221.5	1200	0
+item	2441	386.1	415.0	1285	0
+guide	2872	397.4	225.0	20463	61
+저장 tokens vs 실측 차이>5 인 청크: 0 (재계산 후 0 목표)
+근사치(utf8/3) vs 실측: 평균 편차 ≈ 188.7 토큰
+
+========================================================================
+3) 1,500 토큰 초과 (item/law)
+========================================================================
+(없음)
+
+========================================================================
+4) 가이드 6장 별표 체크
+========================================================================
+인용: 가이드 4.1 Phase3 통과기준 — '별표 체크(가이드 6장)' + ANNEX_DOC_EXPECTED
+guide_quote	check_item	expected	distinct_labels	annex_chunks	sample_chunk_ids	result
+10번 법령: 별표 1종(과태료 등) 청크 존재	10(1종)	1	0	2	10-0020,10-0021	O
+30번 법령: 별표 6종(개인정보 보호법 시행령) 각각 식별 가능	30(6종)	6	6	21	30-0057,30-0097,30-0138	O
+35번 법령: 별표 18종(정보통신망 시행령) 각각 식별 가능	35(18종)	18	18	37	35-0003,35-0012,35-0045	O
+37번 법령: 별표 2종	37(2종)	2	2	6	37-0007,37-0030,37-0031	O
+39번 법령: 별표 5종	39(5종)	5	4	6	39-0048,39-0056,39-0059	X
+40번 법령: 별표 1~6	40(별표 1~6)	6	11	13	40-0008,40-0051,40-0068	O
+41번 법령: 별표 1~7	41(별표 1~7)	7	10	9	41-0009,41-0011,41-0017	O
+42번 법령: 별표(처분사유) 1종 이상	42(별표 처분사유)	1	0	1	42-0107	O
+
+========================================================================
+5) 표본 청크 JSON (전문)
+========================================================================
+
+--- a_29_제34조 ---
+{
+  "chunk_id": "29-0068",
+  "doc_no": "29",
+  "title": "개인정보 보호법 법률 제21445호 2026",
+  "domain": [
+    "법령",
+    "개인정보"
+  ],
+  "doc_type": "법령",
+  "source_priority": "원문",
+  "target_stage": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "source_file": "29_법령_개인정보_보호법_법률_제21445호_2026.pdf",
+  "publisher": "개인정보보호위원회",
+  "is_finance": false,
+  "domain_str": "법령,개인정보",
+  "page_number": 21,
+  "page_label": "21",
+  "section_path": "제34조(개인정보 유출등의 통지ㆍ신고) ① 개인정보처리자는 개인정보가 유출등이 되었음을 알게 되었을 때에는 ",
+  "article_no": "제34조",
+  "chunk_type": "article",
+  "text": "제34조(개인정보 유출등의 통지ㆍ신고) ① 개인정보처리자는 개인정보가 유출등이 되었음을 알게 되었을 때에는 지체\n\n없이 해당 정보주체에게 다음 각 호의 사항을 알려야 한다. 다만, 정보주체의 연락처를 알 수 없는 경우 등 정당한 사\n유가 있는 경우에는 대통령령으로 정하는 바에 따라 통지를 갈음하는 조치를 취할 수 있다. <개정 2023. 3. 14.,\n2026. 3. 10.>\n1. 유출등이 된 개인정보의 항목\n2. 유출등이 된 시점과 그 경위\n3. 유출등으로 인하여 발생할 수 있는 피해를 최소화하기 위하여 정보주체가 할 수 있는 방법 등에 관한 구체적인\n정보\n4. 개인정보처리자의 대응조치 및 피해 구제절차\n5. 정보주체에게 피해가 발생한 경우 신고 등을 접수할 수 있는 담당부서 및 연락처\n6. 개인정보 유출등으로 인한 제39조에 따른 손해배상과 제39조의2에 따른 법정손해배상의 청구 및 제43조에 따른\n분쟁조정 등 피해를 입은 정보주체의 법적 권리와 그 행사 방법 등에 관한 정보\n7. 그 밖에 개인정보가 유출등이 된 정보주체의 보호를 위하여 대통령령으로 정하는 사항\n② 제1항에도 불구하고 개인정보의 유형, 정보주체에게 미치는 영향 및 유출등의 위험 정도를 고려하여 대통령령으\n로 정하는 유출등의 가능성이 있음을 알게 되었을 때에는 지체 없이 유출등의 가능성이 있는 모든 정보주체에게 피\n해를 최소화하기 위한 정보 등 대통령령으로 정하는 사항을 알려야 한다.<신설 2026. 3. 10.>\n③ 개인정보처리자는 개인정보가 유출등이 된 경우에는 해당 개인정보의 회수ㆍ삭제 등 피해 확산을 방지하기 위\n한 조치를 포함하여 피해를 최소화하기 위한 대책을 마련하고 필요한 조치를 하여야 한다.<개정 2023. 3. 14., 2026.\n3. 10.>\n④ 개인정보처리자는 개인정보의 유출등이 있음을 알게 되었을 때에는 개인정보의 유형, 유출등의 경로 및 규모 등\n을 고려하여 대통령령으로 정하는 바에 따라 제1항 각 호의 사항을 지체 없이 보호위원회 또는 대통령령으로 정하\n는 전문기관에 신고하여야 한다. 이 경우 보호위원회 또는 대통령령으로 정하는 전문기관은 피해 확산방지, 피해 복\n\n개인정보 보호법\n구 등을 위한 기술을 지원할 수 있다.<개정 2013. 3. 23., 2014. 11. 19., 2017. 7. 26., 2020. 2. 4., 2023. 3. 14., 2026.\n3. 10.>\n⑤ 제1항ㆍ제2항에 따른 통지 및 제4항에 따른 유출등의 신고의 시기, 방법, 절차 등에 필요한 사항은 대통령령으로\n정한다.<개정 2023. 3. 14., 2026. 3. 10.>\n[제목개정 2023. 3. 14., 2026. 3. 10.]",
+  "tokens": 621,
+  "last_amended": "2023-03-14",
+  "effective_date": null,
+  "note": "부칙 일부 누락"
+}
+
+--- b_법령별표 ---
+{
+  "chunk_id": "30-0151",
+  "doc_no": "30",
+  "title": "개인정보 보호법 시행령 제36804호 2026",
+  "domain": [
+    "법령",
+    "개인정보"
+  ],
+  "doc_type": "법령",
+  "source_priority": "원문",
+  "target_stage": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "source_file": "30_법령_개인정보_보호법_시행령_제36804호_2026.pdf",
+  "publisher": "개인정보보호위원회",
+  "is_finance": false,
+  "domain_str": "법령,개인정보",
+  "page_number": 50,
+  "page_label": "50",
+  "section_path": "별표 1 제6호 중 “안전행정부장관”을 “행정자치부장관”으로 한다.",
+  "article_no": "별표1",
+  "chunk_type": "annex",
+  "text": "별표 1 제6호 중 “안전행정부장관”을 “행정자치부장관”으로 한다.",
+  "tokens": 25,
+  "last_amended": null,
+  "effective_date": null,
+  "note": null
+}
+
+--- c_11_2.5.1 ---
+{
+  "chunk_id": "11-0037",
+  "doc_no": "11",
+  "title": "ISMS-P 인증기준 안내서 2023",
+  "domain": [
+    "일반"
+  ],
+  "doc_type": "인증기준",
+  "source_priority": "해설",
+  "target_stage": [
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "source_file": "11_인증_ISMS-P_인증기준_안내서_2023.pdf",
+  "publisher": null,
+  "is_finance": false,
+  "domain_str": "일반",
+  "page_number": 9,
+  "page_label": "5",
+  "section_path": "사용자 계정 관리",
+  "article_no": "2.5.1",
+  "chunk_type": "item",
+  "related_law": null,
+  "text": "[11] 2.5.1 사용자 계정 관리\n\n2.5.1 사용자 계정 관리",
+  "tokens": 12,
+  "note": null
+}
+
+--- d_13_본권 ---
+{
+  "chunk_id": "13-0001",
+  "doc_no": "13",
+  "title": "가명정보 처리 가이드라인 2026",
+  "domain": [
+    "개인정보"
+  ],
+  "doc_type": "가이드",
+  "source_priority": "해설",
+  "target_stage": [
+    "4"
+  ],
+  "source_file": "13_가이드_가명정보_처리_가이드라인_2026.pdf",
+  "publisher": null,
+  "is_finance": false,
+  "domain_str": "개인정보",
+  "page_number": 8,
+  "page_label": null,
+  "section_path": "본권 > 1. 읽기 전에 확인하세요 :",
+  "article_no": "1. 읽기 전에 확인하세요 :",
+  "chunk_type": "section",
+  "text": "[13] 가명정보 처리 가이드라인 2026 / 본권 > 1. 읽기 전에 확인하세요 :\n\n(적용 대상) 「개인정보 보호법」제3장 제3절(가명정보 처리에 관한 특례)에 근거한 가명정보 처리를\n대상으로 합니다.\n\n(우선 순위) 공공분야, 보건의료, 교육 등 개인정보보호위원회가 관계 부처와 공동 발간한 분야별\n가이드라인*이 있는 경우 해당 분야의 가이드라인을 우선 적용하며, 본 가이드라인은\n일반적인 AA 기준을 제시합니다.\n\n* 예) 공공분야 가명정보 제공 실무안내서, 보건의료 데이터 활용 가이드라인, 교육분야 가명:\n빅명정보 처리 가히드라인",
+  "tokens": 153
+}
+
+--- d_13_별권 ---
+{
+  "chunk_id": "13-0255",
+  "doc_no": "13",
+  "title": "가명정보 처리 가이드라인 2026",
+  "domain": [
+    "개인정보"
+  ],
+  "doc_type": "가이드",
+  "source_priority": "해설",
+  "target_stage": [
+    "4"
+  ],
+  "source_file": "13_가이드_가명정보_처리_가이드라인_2026.pdf",
+  "publisher": null,
+  "is_finance": false,
+  "domain_str": "개인정보",
+  "page_number": 251,
+  "page_label": "151",
+  "section_path": "별권 > 제7장 가명정보 활용 위험도 판단 예시",
+  "article_no": "제7장 가명정보 활용 위험도 판단 예시",
+  "chunk_type": "section",
+  "text": "[13] 가명정보 처리 가이드라인 2026 / 별권 > 제7장 가명정보 활용 위험도 판단 예시\n\n151\n<서식➏>\n비정형데이터 추가검수 결과서\n가명처리 개요\n접수번호 \n(또는 처리명칭)\n상담(비정형, 음성)데이터 내 개인정보 탐지 AI 모델 개발\n원본 데이터 규모\n음성정보 117,729개 파일\n원본 데이터 크기(용량)\n30GB\n원본 데이터 포맷\nWAV\n처리 결과 데이터 포맷\nTXT\n가명처리 적용 기술\n데이터 활용 가능한 3만건 외 나머지 약 8만건 삭제(전처리) 후 치환(이름-홍길동, 숫자-0, 영어-a)\n추가검수 내용\n검수 기간\n    2025 년   7 월   5 일  ~   2025 년   7 월   12 일\n검수 장소\n B공공기관 내부 가명처리실\n검수 방식 설명\n☐전수 검수\n☐부분 검수\n☑통계적 표본 검수\n☐휴리스틱 표본 검수\n가명정보 처리 담당 부서장의 주도 하에 가명정보 처리 담당 부서 직원 6인이 함께 진행\n부서장과 직원이 함께 전체 3만 건의 데이터 중 약 300개(10%) 파일을 무작위 샘플링 하여 육안 검사 \n(각 50개 파일씩 검수)\n처리된 결과 \n확인 사항",
+  "tokens": 289
+}
+
+--- e_19_해설 ---
+{
+  "chunk_id": "19-0003",
+  "doc_no": "19",
+  "title": "개인정보 안전성 확보조치 기준 안내서 2026",
+  "domain": [
+    "개인정보"
+  ],
+  "doc_type": "가이드",
+  "source_priority": "해설",
+  "target_stage": [
+    "2",
+    "3",
+    "5"
+  ],
+  "source_file": "19_가이드_개인정보_안전성_확보조치_기준_안내서_2026.pdf",
+  "publisher": null,
+  "is_finance": false,
+  "domain_str": "개인정보",
+  "page_number": 6,
+  "page_label": null,
+  "section_path": "제1장  총칙",
+  "article_no": "제1조",
+  "chunk_type": "section",
+  "text": "[19] 개인정보 안전성 확보조치 기준 안내서 2026 / 제1장  총칙\n\n21\n[제1조] 목적\n21\n[제2조] 정의\n26",
+  "tokens": 34
+}
+
+--- f_20_AES ---
+{
+  "chunk_id": "20-0003",
+  "doc_no": "20",
+  "title": "암호 알고리즘 및 키 길이 이용 안내서 2018",
+  "domain": [
+    "인프라"
+  ],
+  "doc_type": "안내서",
+  "source_priority": "해설",
+  "target_stage": [
+    "3",
+    "4"
+  ],
+  "source_file": "20_암호_알고리즘_및_키_길이_이용_안내서_2018.pdf",
+  "publisher": null,
+  "is_finance": false,
+  "domain_str": "인프라",
+  "page_number": 4,
+  "page_label": null,
+  "section_path": "전사본",
+  "article_no": "전사본",
+  "chunk_type": "section",
+  "text": "[20] 암호 알고리즘 및 키 길이 이용 안내서 2018\n\n2. 보안강도별 권고 암호 알고리즘\n\n미국, 일본, 유럽 및 국내에서는 〈표 1〉과 같은 암호 알고리즘의 이용을 권고한다. 일부 알고리즘의 경우 제한적 상황에서만 권고하기 때문에 알고리즘을 이용하기 전에 표 아래의 상세 내용을 참고하기를 권장한다.\n\n### 〈표 1〉 국내외 권고 암호 알고리즘 [p.4~5]\n\n| 분류 | NIST(미국) (2015) | CRYPTREC(일본) (2013) | ECRYPT(유럽) (2018) | 국내¹⁾ (2018) |\n|---|---|---|---|---|\n| 대칭키 암호 알고리즘(블록암호) | AES, 3TDEA²⁾ | AES, Camellia | AES, Camellia, Serpent | SEED, HIGHT, ARIA, LEA |\n| 해시함수 | SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/224, SHA-512/256, SHA3-224, SHA3-256, SHA3-384, SHA3-512 | SHA-256, SHA-384, SHA-512 | SHA-256, SHA-384, SHA-512, SHA-512/256, SHA3-256, SHA3-384, SHA3-512, SHA3-shake128³⁾, SHA3-shake256³⁾, Whirlpool-512, BLAKE-256, BLAKE-384, BLAKE-512 | SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/224, SHA-512/256, SHA3-224, SHA3-256, SHA3-384, SHA3-512, LSH-224, LSH-256, LSH-384, LSH-512, LSH-512-224, LSH-512-256 |\n| 공개키 암호 알고리즘 — 키 공유용 | DH, ECDH, MQV, ECMQV | DH, ECDH | ECIES-KEM, PSEC-KEM, RSA-KEM | DH, ECDH |\n| 공개키 암호 알고리즘 — 암·복호화용 | RSA | RSA-OAEP | RSA-OAEP | RSAES |\n| 공개키 암호 알고리즘 — 전자서명용 [p.5] | RSA, DSA, ECDSA | RSA-PSS, RSASSA-PKCS1(v1.5), DSA, ECDSA | RSA-PSS, ISO-9796-2 RSA-DS2, PV Signatures, Schnorr, ECSchnorr, KDSA⁴⁾, ECKDSA⁴⁾, XMSS | RSA-PSS, KCDSA, ECDSA, EC-KCDSA |\n\n※ 본 표에서는 국내외 암호 연구기관에서 발간하는 보고서에서 다루어지는 대표적인 암호 알고리즘들을 언급함\n1) 국내 : 국내 암호 알고리즘은 '검증대상보호함수(IT보안인증사무국)' 국내 표준들을 기반으로 구성하며, 그 외의 암호 알고리즘을 사용할 경우, 국외 권고(안)을 참고하기를 권장함\n2) 3TDEA : 세개의 키가 다른 TDEA(Triple Data Encryption Algorithm)\n3) SHA-3 shake128/256 : 가변적 출력 값을 가지며, 안전성이 최대 128/256bit인 SHA-3의 일종\n4) KDSA/ECKDSA : ISO/IEC 14888-3 표준에 있는 KCDSA, EC-KCDSA를 KDSA, ECKDSA로 표기함\n\n암호 알고리즘 및 키 길이 선택 안내서는 암호 알고리즘별 보안강도(112, 128, 192, 256비트)를 기반으로 한다. 다음에서 국내·외에서 권고하는 암호 알고리즘을 보안강도에 따라 분류한다.\n\n### 1) 대칭키 암호 알고리즘 [p.5]\n\n암·복호화용 대칭키 암호 알고리즘의 보안강도에 따른 알고리즘 분류는 〈표 2〉와 같다.\n\n### 〈표 2〉 보안강도에 따른 대칭키 암호 알고리즘 분류 [p.5~6]\n\n| 보안강도 | NIST(미국) | CRYPTREC(일본) | ECRYPT(유럽) | 국내 |\n|---|---|---|---|---|\n| 112비트 이상 | AES-128, AES-192, AES-256, 3TDEA | AES-128, AES-192, AES-256, Camellia-128, Camellia-192, Camellia-256 | AES-128, AES-192, AES-256, Camellia-128, Camellia-192, Camellia-256, Serpent-128, Serpent-192, Serpent-256 | SEED, HIGHT, ARIA-128, ARIA-192, ARIA-256, LEA-128, LEA-192, LEA-256 |\n| 128비트 이상 [p.6] | AES-128, AES-192, AES-256 | AES-128, AES-192, AES-256, Camellia-128, Camellia-192, Camellia-256 | AES-128, AES-192, AES-256, Camellia-128, Camellia-192, Camellia-256, Serpent-128, Serpent-192, Serpent-256 | SEED, HIGHT, ARIA-128, ARIA-192, ARIA-256, LEA-128, LEA-192, LEA-256 |\n| 192비트 이상 | AES-192, AES-256 | AES-192, AES-256, Camellia-192, Camellia-256 | AES-192, AES-256, Camellia-192, Camellia-256, Serpent-192, Serpent-256 | ARIA-192, ARIA-256, LEA-192, LEA-256 |\n| 256비트 이상 | AES-256 | AES-256, Camellia-256 | AES-256, Camellia-256, Serpent-256 | ARIA-256, LEA-256 |\n\n### 2) 해시함수 [p.6]\n\n해시함수는 사용 목적에 따라 메시지인증/키유도/난수생성용과 단순해시(메시지 압축)/전자서명용으로 나눠지며, 사용 목적과 보안강도에 따라 〈표 3〉, 〈표 4〉와 같이 분류된다.\n\n**[메시지인증/키유도/난수생성]용 해시함수**\n- 메시지 인증용 : 메시지의 위·변조를 확인하기 위해 해시함수 이용\n- 키유도/난수생성용 : 안전한 키와 랜덤한 난수를 생성하기 위해 해시함수 이용\n\n### 〈표 3〉 보안강도에 따른 메시지인증/키유도/난수생성용 해시함수 분류 [p.7~8]\n\n| 보안강도 | NIST(미국) | CRYPTREC(일본) | ECRYPT(유럽) | 국내 |\n|---|---|---|---|---|\n| 112비트 이상 | SHA-1¹⁾, SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/224, SHA-512/256, SHA3-224, SHA3-256, SHA3-384, SHA3-512 | SHA-256, SHA-384, SHA-512 | SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/224, SHA-512/256, SHA3-224, SHA3-256, SHA3-384, SHA3-512, SHA3-shake128, SHA3-shake256, Whirlpool-512, BLAKE-224, BLAKE-256, BLAKE-384, BLAKE-512 | HAS-160²⁾, SHA-1, SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/224, SHA-512/256, SHA3-224, SHA3-256, SHA3-384, SHA3-512, LSH-224, LSH-256, LSH-384, LSH-512, LSH-512-224, LSH-512-256 |\n| 128비트 이상 | SHA-1, SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/224, SHA-512/256, SHA3-224, SHA3-256, SHA3-384, SHA3-512 | SHA-256, SHA-384, SHA-512 | SHA-224, SHA-256, SHA-384, SHA-512, SHA-51",
+  "tokens": 2016,
+  "note": "Claude 이미지 판독 전사본"
+}
+
+--- g_33_최장 ---
+{
+  "chunk_id": "33-0265",
+  "doc_no": "33",
+  "title": "소프트웨어 보안약점 진단가이드 2021",
+  "domain": [
+    "개발보안"
+  ],
+  "doc_type": "가이드",
+  "source_priority": "해설",
+  "target_stage": [
+    "4"
+  ],
+  "source_file": "33_가이드_소프트웨어_보안약점_진단가이드_2021.pdf",
+  "publisher": null,
+  "is_finance": false,
+  "domain_str": "개발보안",
+  "page_number": 254,
+  "page_label": "254",
+  "section_path": "Strict//EN\");",
+  "article_no": "1.0",
+  "chunk_type": "item",
+  "related_law": null,
+  "text": "[33] 1.0 Strict//EN\");\n\n450\n라. 진단방법\n자원(파일기술자, 힙메모리, 소켓)이 선언되고, 선언된 자원이 할당된 경우 해제되는지 확인한다. \n진단자는 제어문, 예외처리문 등의 분기 등에 따라 모든 흐름(control flow)을 판단하여 자원해제 \n여부를 체크해야 한다. 할당된 자원이 해제될 경우 안전하다고 판단하고 자원이 해제되지 않는 분기가 \n존재할 경우 취약하다.\n일반적인 진단의 예\n1: … \n2: try { \n3:\nClass.forName(“com.mysql.jdbc.Driver”); \n4:\nconn = DriverManager.getConnection(url); \n5:\n…\n6: } catch (ClassNotFoundException e) { \n7:\nconn.rollback(); \n8: } finally { \n9:\nif(conn != null) conn.close(); \n10:}\n다음과 같은 예제는 rs.close(), pstmt.close() 등 자원 해제가 try catch 문안에서 함께 이루어지고 \n있다. 이 경우 rs.close()문에서 예외가 발생하면 pstmt.close() 이하의 자원 해제는 이루어지지 \n않으므로 자원유출이 일어난다.\n정탐코드의 예\n1:\ntry {\n2:\nString sqlSelect = “SELECT USER_ID, PWD FROM USER” \n3:\nString sqlUpdate = “UPDATE USER SET PASSWD = ? WHERE USER_ID = ?”\n4:\nClass.forName(“oracle.jdbc.driver.OracleDriver”);\n5:\nconn =\nDriverManager.getConnection(“jdbc:oracle:thin:@192.168.1.1:1521:db”, “aaa”, “AAA”);\n6:\npstmt = conn.prepareStatement(sqlSelect); \n7:\npstmt1 = conn.prepareStatement(sqlUpdate); \n8:\nrs = pstmt.executeQuery(); \n9:\nwhile( rs.next()) { \n10:\nSystem.out.println(“#################### user_id : “ +\n\n451\n제4장구현단계 보안약점 진단\n정탐코드의 예\nrs.getString(“US- ER_ID”)); \n11:\npstmt1.setString(1, CryptUtils.encrypt(rs.getString(“PWD”))); \n12:\npstmt1.setString(2, rs.getString(“USER_ID”)); \n13:\npstmt1.executeUpdate(); \n14:\npstmt1.clearParameters(); \n15:\nSystem.out.println(“#################### 01 : “); \n16:\n}\n17:\nconn.commit(); \n18:} catch(Exception e) { \n19:\ne.printStackTrace(); \n20:\ntry { \n21:\nconn.rollback(); \n22:\n} catch(Exception ex) {} \n23:} finally { \n24:\ntry { \n25:\nrs.close(); \n26:\npstmt.close(); \n27:\npstmt1.close(); \n28:\nconn.close(); \n29:\n} catch(Exception e) { } \n30:\n}\n다음의 예제와 같이 finally 절에서 connection을 close 해주고 있으므로 자원의 부적절한 반환이 \n이루어지지 않는다.\n오탐코드의 예\n1: try {\n2:\nString sqlSelect = “SELECT USER_ID, PWD FROM USER” \n3:\nString sqlUpdate = “UPDATE USER SET PASSWD = ? WHERE USER_ID = ?\n4:\nClass.forName(“oracle.jdbc.driver.OracleDriver”); \n5:\nconn =\nDriverManager.getConnection(“jdbc:oracle:thin:@192.168.1.1:1521:db”,\n“aaa”, “AAA”);\n\n452\n오탐코드의 예\n6:\npstmt = conn.prepareStatement(sqlSelect); \n7:\npstmt1 = conn.prepareStatement(sqlUpdate); \n8:\nrs = pstmt.executeQuery(); \n9:\nwhile( rs.next()) { \n10:\nSystem.out.println(“#################### user_id : “ + rs.getString(“US \nER_ID”)); \n11:\npstmt1.setString(1, CryptUtils.encrypt(rs.getString(“PWD”)));\n12:\npstmt1.setString(2, rs.getString(“USER_ID”));\n13:\npstmt1.executeUpdate();\n14:\npstmt1.clearParameters();\n15:\nSystem.out.println(“#################### 01 : “); \n16: }\n17:\nconn.commit(); \n18:} catch(Exception e) { \n19:\ne.printStackTrace(); \n20:\ntry { \n21:\nconn.rollback(); \n22: } catch (Exception ex) { } \n23:} finally { \n24: try { \n25:\nrs.close(); \n26: } catch (Exception e) { } \n27: try { \n28:\npstmt.close(); \n29: } catch(Exception e) { } \n30: try { \n31:\npstmt1.close(); \n32: } catch (Exception e) { } \n33: try { \n34:\nconn.close(); \n35: } catch (Exception e) { } \n36:}",
+  "tokens": 1285,
+  "note": null
+}
+
+========================================================================
+6) 조문 중간 절단 검사 로직
+========================================================================
+"""법령 청크 조문 경계 검사."""
+
+from __future__ import annotations
+
+import re
+
+LAW_START = re.compile(r"^(제\d+조(?:의\d+)?|\[?별표|【별표)")
+MID_END = re.compile(
+    r"(하여야|하고\s*있으며|다음\s*각\s*호|및\s*$|또는\s*$|에서\s*$)\s*$"
+)
+
+
+def law_chunk_start_ok(text: str) -> bool:
+    t = (text or "").lstrip()
+    if LAW_START.match(t[:80]):
+        return True
+    return bool(re.match(r"^제\d+조", t[:40]))
+
+
+def law_chunk_end_ok(text: str) -> bool:
+    body = text.split("\n", 1)[-1].strip()
+    tail = body[-60:] if body else ""
+    if not tail:
+        return True
+    if re.search(r"[①-⑳]\s*및\s*$", tail):
+        return True
+    if "다음과 같이 개정" in text[:400]:
+        return True
+    if MID_END.search(tail):
+        return False
+    return True
+
+
+def validate_law_chunk(text: str) -> list[str]:
+    issues: list[str] = []
+    if not law_chunk_start_ok(text):
+        issues.append("bad_start")
+    if not law_chunk_end_ok(text):
+        issues.append("mid_end")
+    return issues
+
+
+def self_test() -> list[tuple[str, bool, list[str]]]:
+    good = (
+        "제34조(개인정보 유출등의 통지ㆍ신고) ① 개인정보처리자는 …\n"
+        "…하여야 한다."
+    )
+    bad_start = "① 개인정보처리자는 중간부터 시작한다.\n끝."
+    bad_end = (
+        "제15조(예시) ① 다음 각 호의 어느 하나에 해당하는 자는\n"
+        "개인정보를 처리하여야"
+    )
+    cases = [
+        ("good", good, validate_law_chunk(good)),
+        ("bad_start", bad_start, validate_law_chunk(bad_start)),
+        ("bad_end", bad_end, validate_law_chunk(bad_end)),
+    ]
+    return [
+        (name, len(issues) == 0, issues)
+        for name, _, issues in cases
+    ]
+
+self_test() 결과:
+case	pass	issues
+good	True	[]
+bad_start	False	['bad_start']
+bad_end	False	['mid_end']
+
+========================================================================
+phase3_verify.py:
+========================================================================
+========================================================================
+Phase 3 검증 (가이드 4.1·계획서 Phase 3)
+인용 규칙: 인용 쪽 표기: page_label이 비어 있지 않으면 label 값, 없으면 'PDF p.{page_number}' 형식(추정 금지). page_number(PDF 물리 쪽)는 항상 채운다.
+========================================================================
+
+조문 검사 자체 테스트 (law_chunk_validate.self_test):
+case	pass	issues
+good	True	[]
+bad_start	False	['bad_start']
+bad_end	False	['mid_end']
+
+O/X 결과:
+criterion	OK	detail
+필수 필드 누락 0	O	missing_count=0
+조문 중간 절단·무시작 0	O	issues=[]
+별표 체크(가이드 6장)	O	annex_counts={'04': 1, '09': 9, '10': 3, '16': 63, '17': 1, '19': 4, '22': 1, '24': 7, '25': 4, '26': 3, '27': 2, '30': 24, '32': 1, '34': 6, '35': 44, '37': 8, '39': 7, '40': 16, '41': 10, '42': 2, '43': 15, '44': 2} fails=[]
+20번 키워드 4종	O	{'AES-128': True, 'SEED': True, 'ARIA': True, '보안강도': True}
+35번 2027-04-01	O	total=242 eff_chunks=1 note_chunks=1
+
+종합 판정: PASS
+
+1,500 토큰 초과 청크:
+chunk_id	tokens
+05-0032	20463
+05-0055	15558
+05-0033	10135
+05-0056	9157
+06-0071	9084
+12-0193	5898
+05-0101	5333
+05-0034	5291
+05-0057	4481
+06-0072	4380
+12-0094	3685
+01-0005	3677
+05-0025	3638
+18-0240	3343
+01-0029	3242
+12-0194	3180
+06-0065	2788
+21-0020	2777
+26-0729	2750
+05-0035	2692
+26-0130	2682
+18-0251	2519
+05-0088	2446
+06-0044	2422
+05-0102	2352
+19-0113	2258
+12-0015	2246
+12-0058	2225
+05-0006	2157
+05-0058	2130
+12-0095	2121
+06-0073	2107
+06-0085	2103
+19-0120	2099
+20-0003	2016
+18-0241	1953
+27-0008	1949
+26-0095	1942
+25-0008	1918
+06-0097	1893
+15-0041	1844
+12-0139	1812
+18-0252	1805
+15-0031	1797
+26-0741	1795
+01-0006	1786
+12-0016	1778
+05-0103	1776
+12-0110	1763
+26-0131	1752
+05-0036	1659
+19-0063	1658
+12-0184	1652
+12-0195	1642
+01-0030	1630
+12-0052	1614
+05-0059	1543
+18-0224	1530
+26-0730	1517
+12-0067	1512
+18-0242	1504
+total_over1500: 61
+item/law_over1500: 0
+
+문서별 청크 수:
+doc_no	chunks
+01	33
+04	233
+05	107
+06	135
+09	71
+10	21
+11	305
+12	213
+13	332
+14	74
+15	62
+16	340
+17	816
+18	254
+19	281
+20	8
+21	24
+22	295
+23	122
+24	88
+25	32
+26	770
+27	16
+28	47
+29	136
+30	206
+31	135
+32	17
+33	405
+34	156
+35	242
+36	51
+37	39
+38	70
+39	65
+40	115
+41	28
+42	107
+43	135
+44	13
+
