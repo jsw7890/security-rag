@@ -6,7 +6,8 @@
 
 ## HEAD (작업 종료 시 VM)
 
-- 동결 커밋: (아래 `git log -1` 참고)
+- VM `origin/main`: **`bf3ea44`** (`feat(search): Phase A freeze — title-field RRF default on`)
+- GitHub `jsw7890/security-rag` main: push 실패(HTTPS 자격 없음) — 로컬/Origin만 반영
 - `reports/phase_a_ablation.json` / `.md`: 8개 설정 전체 질문 40건 평가
 
 ## 채택 설정 (동결)
