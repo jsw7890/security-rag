@@ -1,0 +1,26 @@
+name = "security-rag"
+main = "worker/index.ts"
+compatibility_date = "2024-12-02"
+
+# 비밀값은 wrangler에 넣지 않음 — Cloudflare 대시보드에서 등록
+# SUPABASE_SERVICE_ROLE_KEY, EVAL_API_TOKEN, (선택) LLM 모델 override
+
+[vars]
+SUPABASE_URL = "https://zcumubbyxaovoxzndkoq.supabase.co"
+RERANK_ENABLED = "1"
+LLM_MODEL = "@cf/google/gemma-3-26b-it"
+DAILY_QUERY_LIMIT = "40"
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "RATE_KV"
+id = "00000000000000000000000000000000"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+
+[triggers]
+crons = ["0 18 * * *"]
