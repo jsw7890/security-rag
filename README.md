@@ -17,6 +17,7 @@
 | 3 청킹 | 통과 | `reports/phase3_chunks_Cursor.md` |
 | 4 임베딩 | Chroma + BM25 **5721** 청크 | `reports/phase4_index_Cursor.md` |
 | 5–7 검색·일반화 | **튜닝 종료** · 홀드아웃 **Q 4/6** (`621a413`) | `reports/phase7_final_Cursor.md` |
+| **A 검색 1라운드** | **제목필드 RRF 기본 ON** · 40문항 **29/40** top1 | `reports/phase_a_search_Cursor.md` |
 
 ## 설치
 
@@ -78,6 +79,10 @@ PDF 40종이 `data/pdf/`에 있을 때:
 # 금융 도메인 포함: --finance
 ```
 
+**Phase A 기본(하이브리드)**: 질문↔제목필드 bge-m3 RRF가 **기본 켜짐**. 끄기: `SECURITY_RAG_TITLE_EMB_RRF=0`.  
+**실험용 env**: `SECURITY_RAG_AUTO_LEXICON=1`, `SECURITY_RAG_DISABLE_MANUAL_REPLACE=1`, rerank는 `src.rerank.RerankSearcher` + `SECURITY_RAG_RERANK_CANDIDATES`.  
+Ablation 재현: `.venv/bin/python scripts/run_phase_a_ablation.py`.
+
 ### 자동 채점
 
 ```bash
@@ -132,3 +137,12 @@ cd web && npm install && npm run dev
 ## 비용
 
 유료 LLM·클라우드 DB 없이 로컬 모델·Chroma만 사용한다. 챗봇·Supabase 이전은 **JSW님 결정** 후 별도 작업(`reports/final_Cursor.md` 참고).
+
+## Windows PC 실행 메모 (2026-12-01 실측)
+
+- Python 3.12 venv 사용(3.15는 패키지 미지원 가능).
+- Aside 등에서 실행 시 `PIP_PREFIX`·`PYTHONHOME`·`PYTHONPATH` 환경 변수를 비우고 설치할 것(엉뚱한 곳에 설치됨).
+- Windows 스마트 앱 컨트롤이 최신 바이너리를 차단하면 아래 버전으로 내린다: `scipy==1.14.1`, `grpcio==1.67.1`, `scikit-learn==1.5.2`. torch는 CPU 휠(`--index-url https://download.pytorch.org/whl/cpu`).
+- Chroma(Rust)는 한글이 들어간 경로를 열지 못한다(`Error loading hnsw index`). 저장소가 한글 경로에 있으면 `out/index/chroma`를 영문 경로로 옮기고 `config.yaml`의 `chroma_dir`에 절대경로를 적는다(개인 설정이므로 커밋하지 않음).
+- 색인(out/)은 재색인 없이 `index-data` 브랜치의 `index_parts_tiny/` 274개 파트를 순서대로 이어 붙여(SHA256 c434312852420790bdb0899851aa4a0d1194acc5468d6ebad8e4ec3cb17d0ce5) `tar -xzf`로 풀어 사용.
+- 소형 모델(qwen2.5:3b, exaone3.5:2.4b)은 인용 형식을 자주 누락 → `chat_local`이 답변 끝에 검색 근거 상위 3건을 자동 첨부. 한국어 답변은 `--model exaone3.5:2.4b`가 더 자연스러웠음. 1문항 약 100초(CPU).

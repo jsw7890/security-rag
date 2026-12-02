@@ -1,0 +1,7 @@
+{
+  "status": "skipped",
+  "reason": "Cloudflare credentials not in environment (bind in Cursor Secrets for B/C)",
+  "model_requested": "@cf/baai/bge-reranker-base",
+  "local_baseline": "BAAI/bge-reranker-v2-m3",
+  "web_note": "B/C에서 Workers AI로 대체; A는 로컬 cross-encoder ablation만 수행"
+}

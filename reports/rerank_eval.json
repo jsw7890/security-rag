@@ -1,0 +1,436 @@
+{
+  "hybrid": {
+    "eval_6": [
+      {
+        "id": 1,
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": 2,
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": 3,
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": 4,
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": 5,
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": 6,
+        "top3": false,
+        "rank1": true
+      }
+    ],
+    "dev_H": [
+      {
+        "id": "H1",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "H2",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "H3",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "H4",
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": "H5",
+        "top3": false,
+        "rank1": false
+      }
+    ],
+    "dev_N": [
+      {
+        "id": "N1",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "N2",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "N3",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "N4",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "N5",
+        "top3": true,
+        "rank1": true
+      }
+    ],
+    "dev_M": [
+      {
+        "id": "M1",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "M2",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "M3",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "M4",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "M5",
+        "top3": false,
+        "rank1": false
+      }
+    ],
+    "dev_P": [
+      {
+        "id": "P1",
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": "P2",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "P3",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "P4",
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": "P5",
+        "top3": true,
+        "rank1": true
+      }
+    ],
+    "holdout_Q": [
+      {
+        "id": "Q1",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "Q2",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "Q3",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "Q4",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "Q5",
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": "Q6",
+        "top3": false,
+        "rank1": false
+      }
+    ],
+    "holdout_R_new": [
+      {
+        "id": "R1",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "R2",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "R3",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "R4",
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": "R5",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "R6",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "R7",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "R8",
+        "top3": true,
+        "rank1": true
+      }
+    ]
+  },
+  "hybrid_sec": 52.7,
+  "hybrid+rerank": {
+    "eval_6": [
+      {
+        "id": 1,
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": 2,
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": 3,
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": 4,
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": 5,
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": 6,
+        "top3": false,
+        "rank1": false
+      }
+    ],
+    "dev_H": [
+      {
+        "id": "H1",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "H2",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "H3",
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": "H4",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "H5",
+        "top3": false,
+        "rank1": false
+      }
+    ],
+    "dev_N": [
+      {
+        "id": "N1",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "N2",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "N3",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "N4",
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": "N5",
+        "top3": true,
+        "rank1": true
+      }
+    ],
+    "dev_M": [
+      {
+        "id": "M1",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "M2",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "M3",
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": "M4",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "M5",
+        "top3": true,
+        "rank1": false
+      }
+    ],
+    "dev_P": [
+      {
+        "id": "P1",
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": "P2",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "P3",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "P4",
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": "P5",
+        "top3": true,
+        "rank1": true
+      }
+    ],
+    "holdout_Q": [
+      {
+        "id": "Q1",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "Q2",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "Q3",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "Q4",
+        "top3": true,
+        "rank1": false
+      },
+      {
+        "id": "Q5",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "Q6",
+        "top3": false,
+        "rank1": false
+      }
+    ],
+    "holdout_R_new": [
+      {
+        "id": "R1",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "R2",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "R3",
+        "top3": false,
+        "rank1": false
+      },
+      {
+        "id": "R4",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "R5",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "R6",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "R7",
+        "top3": true,
+        "rank1": true
+      },
+      {
+        "id": "R8",
+        "top3": true,
+        "rank1": true
+      }
+    ]
+  },
+  "hybrid+rerank_sec": 873.8
+}

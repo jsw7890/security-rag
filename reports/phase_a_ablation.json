@@ -1,0 +1,570 @@
+[
+  {
+    "label": "baseline_hybrid",
+    "sec": 30.7,
+    "web_portability": {
+      "title_emb_rrf": false,
+      "auto_lexicon": false,
+      "manual_replace_off": false,
+      "rerank": false,
+      "rerank_candidates": "20",
+      "cf_rerank_substitute": "@cf/baai/bge-reranker-base (B 단계, Workers AI)"
+    },
+    "total": {
+      "top1": 23,
+      "top3": 29,
+      "mrr": 0.6542,
+      "n": 40
+    },
+    "sets": {
+      "eval_6": {
+        "top1": 3,
+        "top3": 2,
+        "mrr": 0.5,
+        "n": 6
+      },
+      "dev_H": {
+        "top1": 1,
+        "top3": 3,
+        "mrr": 0.4,
+        "n": 5
+      },
+      "dev_N": {
+        "top1": 4,
+        "top3": 5,
+        "mrr": 0.9,
+        "n": 5
+      },
+      "dev_M": {
+        "top1": 5,
+        "top3": 5,
+        "mrr": 1.0,
+        "n": 5
+      },
+      "dev_P": {
+        "top1": 3,
+        "top3": 3,
+        "mrr": 0.6,
+        "n": 5
+      },
+      "holdout_Q": {
+        "top1": 2,
+        "top3": 4,
+        "mrr": 0.5,
+        "n": 6
+      },
+      "holdout_R_new": {
+        "top1": 5,
+        "top3": 7,
+        "mrr": 0.7083,
+        "n": 8
+      }
+    },
+    "set_roles": {
+      "eval_6": "개발",
+      "dev_H": "개발",
+      "dev_N": "개발(오염)",
+      "dev_M": "개발",
+      "dev_P": "개발",
+      "holdout_Q": "개발(이전홀드아웃)",
+      "holdout_R_new": "개발(비공개 R·튜닝금지)"
+    }
+  },
+  {
+    "label": "hybrid_title_emb",
+    "sec": 110.9,
+    "web_portability": {
+      "title_emb_rrf": true,
+      "auto_lexicon": false,
+      "manual_replace_off": false,
+      "rerank": false,
+      "rerank_candidates": "20",
+      "cf_rerank_substitute": "@cf/baai/bge-reranker-base (B 단계, Workers AI)"
+    },
+    "total": {
+      "top1": 29,
+      "top3": 33,
+      "mrr": 0.8187,
+      "n": 40
+    },
+    "sets": {
+      "eval_6": {
+        "top1": 4,
+        "top3": 4,
+        "mrr": 0.8333,
+        "n": 6
+      },
+      "dev_H": {
+        "top1": 4,
+        "top3": 4,
+        "mrr": 0.8333,
+        "n": 5
+      },
+      "dev_N": {
+        "top1": 4,
+        "top3": 5,
+        "mrr": 0.9,
+        "n": 5
+      },
+      "dev_M": {
+        "top1": 5,
+        "top3": 5,
+        "mrr": 1.0,
+        "n": 5
+      },
+      "dev_P": {
+        "top1": 3,
+        "top3": 3,
+        "mrr": 0.65,
+        "n": 5
+      },
+      "holdout_Q": {
+        "top1": 4,
+        "top3": 6,
+        "mrr": 0.8056,
+        "n": 6
+      },
+      "holdout_R_new": {
+        "top1": 5,
+        "top3": 6,
+        "mrr": 0.75,
+        "n": 8
+      }
+    },
+    "set_roles": {
+      "eval_6": "개발",
+      "dev_H": "개발",
+      "dev_N": "개발(오염)",
+      "dev_M": "개발",
+      "dev_P": "개발",
+      "holdout_Q": "개발(이전홀드아웃)",
+      "holdout_R_new": "개발(비공개 R·튜닝금지)"
+    }
+  },
+  {
+    "label": "hybrid_auto_lexicon",
+    "sec": 70.7,
+    "web_portability": {
+      "title_emb_rrf": false,
+      "auto_lexicon": true,
+      "manual_replace_off": false,
+      "rerank": false,
+      "rerank_candidates": "20",
+      "cf_rerank_substitute": "@cf/baai/bge-reranker-base (B 단계, Workers AI)"
+    },
+    "total": {
+      "top1": 5,
+      "top3": 18,
+      "mrr": 0.2842,
+      "n": 40
+    },
+    "sets": {
+      "eval_6": {
+        "top1": 1,
+        "top3": 1,
+        "mrr": 0.25,
+        "n": 6
+      },
+      "dev_H": {
+        "top1": 0,
+        "top3": 1,
+        "mrr": 0.1,
+        "n": 5
+      },
+      "dev_N": {
+        "top1": 1,
+        "top3": 4,
+        "mrr": 0.4,
+        "n": 5
+      },
+      "dev_M": {
+        "top1": 0,
+        "top3": 3,
+        "mrr": 0.3667,
+        "n": 5
+      },
+      "dev_P": {
+        "top1": 1,
+        "top3": 2,
+        "mrr": 0.2667,
+        "n": 5
+      },
+      "holdout_Q": {
+        "top1": 0,
+        "top3": 3,
+        "mrr": 0.2278,
+        "n": 6
+      },
+      "holdout_R_new": {
+        "top1": 2,
+        "top3": 4,
+        "mrr": 0.3542,
+        "n": 8
+      }
+    },
+    "set_roles": {
+      "eval_6": "개발",
+      "dev_H": "개발",
+      "dev_N": "개발(오염)",
+      "dev_M": "개발",
+      "dev_P": "개발",
+      "holdout_Q": "개발(이전홀드아웃)",
+      "holdout_R_new": "개발(비공개 R·튜닝금지)"
+    }
+  },
+  {
+    "label": "hybrid_no_manual",
+    "sec": 20.1,
+    "web_portability": {
+      "title_emb_rrf": false,
+      "auto_lexicon": false,
+      "manual_replace_off": true,
+      "rerank": false,
+      "rerank_candidates": "20",
+      "cf_rerank_substitute": "@cf/baai/bge-reranker-base (B 단계, Workers AI)"
+    },
+    "total": {
+      "top1": 22,
+      "top3": 29,
+      "mrr": 0.6417,
+      "n": 40
+    },
+    "sets": {
+      "eval_6": {
+        "top1": 3,
+        "top3": 2,
+        "mrr": 0.5,
+        "n": 6
+      },
+      "dev_H": {
+        "top1": 1,
+        "top3": 3,
+        "mrr": 0.4,
+        "n": 5
+      },
+      "dev_N": {
+        "top1": 3,
+        "top3": 5,
+        "mrr": 0.8,
+        "n": 5
+      },
+      "dev_M": {
+        "top1": 4,
+        "top3": 4,
+        "mrr": 0.8,
+        "n": 5
+      },
+      "dev_P": {
+        "top1": 4,
+        "top3": 4,
+        "mrr": 0.8,
+        "n": 5
+      },
+      "holdout_Q": {
+        "top1": 2,
+        "top3": 4,
+        "mrr": 0.5,
+        "n": 6
+      },
+      "holdout_R_new": {
+        "top1": 5,
+        "top3": 7,
+        "mrr": 0.7083,
+        "n": 8
+      }
+    },
+    "set_roles": {
+      "eval_6": "개발",
+      "dev_H": "개발",
+      "dev_N": "개발(오염)",
+      "dev_M": "개발",
+      "dev_P": "개발",
+      "holdout_Q": "개발(이전홀드아웃)",
+      "holdout_R_new": "개발(비공개 R·튜닝금지)"
+    }
+  },
+  {
+    "label": "hybrid_title_auto",
+    "sec": 163.6,
+    "web_portability": {
+      "title_emb_rrf": true,
+      "auto_lexicon": true,
+      "manual_replace_off": false,
+      "rerank": false,
+      "rerank_candidates": "20",
+      "cf_rerank_substitute": "@cf/baai/bge-reranker-base (B 단계, Workers AI)"
+    },
+    "total": {
+      "top1": 10,
+      "top3": 19,
+      "mrr": 0.426,
+      "n": 40
+    },
+    "sets": {
+      "eval_6": {
+        "top1": 2,
+        "top3": 2,
+        "mrr": 0.5556,
+        "n": 6
+      },
+      "dev_H": {
+        "top1": 2,
+        "top3": 2,
+        "mrr": 0.4,
+        "n": 5
+      },
+      "dev_N": {
+        "top1": 1,
+        "top3": 2,
+        "mrr": 0.425,
+        "n": 5
+      },
+      "dev_M": {
+        "top1": 0,
+        "top3": 3,
+        "mrr": 0.3667,
+        "n": 5
+      },
+      "dev_P": {
+        "top1": 1,
+        "top3": 2,
+        "mrr": 0.3167,
+        "n": 5
+      },
+      "holdout_Q": {
+        "top1": 1,
+        "top3": 5,
+        "mrr": 0.4583,
+        "n": 6
+      },
+      "holdout_R_new": {
+        "top1": 3,
+        "top3": 3,
+        "mrr": 0.4271,
+        "n": 8
+      }
+    },
+    "set_roles": {
+      "eval_6": "개발",
+      "dev_H": "개발",
+      "dev_N": "개발(오염)",
+      "dev_M": "개발",
+      "dev_P": "개발",
+      "holdout_Q": "개발(이전홀드아웃)",
+      "holdout_R_new": "개발(비공개 R·튜닝금지)"
+    }
+  },
+  {
+    "label": "rerank20",
+    "sec": 307.3,
+    "web_portability": {
+      "title_emb_rrf": false,
+      "auto_lexicon": false,
+      "manual_replace_off": false,
+      "rerank": true,
+      "rerank_candidates": "20",
+      "cf_rerank_substitute": "@cf/baai/bge-reranker-base (B 단계, Workers AI)"
+    },
+    "total": {
+      "top1": 24,
+      "top3": 32,
+      "mrr": 0.7317,
+      "n": 40
+    },
+    "sets": {
+      "eval_6": {
+        "top1": 5,
+        "top3": 5,
+        "mrr": 0.8889,
+        "n": 6
+      },
+      "dev_H": {
+        "top1": 3,
+        "top3": 3,
+        "mrr": 0.6286,
+        "n": 5
+      },
+      "dev_N": {
+        "top1": 2,
+        "top3": 4,
+        "mrr": 0.7,
+        "n": 5
+      },
+      "dev_M": {
+        "top1": 3,
+        "top3": 4,
+        "mrr": 0.725,
+        "n": 5
+      },
+      "dev_P": {
+        "top1": 3,
+        "top3": 4,
+        "mrr": 0.6667,
+        "n": 5
+      },
+      "holdout_Q": {
+        "top1": 1,
+        "top3": 5,
+        "mrr": 0.5139,
+        "n": 6
+      },
+      "holdout_R_new": {
+        "top1": 7,
+        "top3": 7,
+        "mrr": 0.9062,
+        "n": 8
+      }
+    },
+    "set_roles": {
+      "eval_6": "개발",
+      "dev_H": "개발",
+      "dev_N": "개발(오염)",
+      "dev_M": "개발",
+      "dev_P": "개발",
+      "holdout_Q": "개발(이전홀드아웃)",
+      "holdout_R_new": "개발(비공개 R·튜닝금지)"
+    }
+  },
+  {
+    "label": "rerank40",
+    "sec": 279.1,
+    "web_portability": {
+      "title_emb_rrf": false,
+      "auto_lexicon": false,
+      "manual_replace_off": false,
+      "rerank": true,
+      "rerank_candidates": "40",
+      "cf_rerank_substitute": "@cf/baai/bge-reranker-base (B 단계, Workers AI)"
+    },
+    "total": {
+      "top1": 24,
+      "top3": 32,
+      "mrr": 0.7317,
+      "n": 40
+    },
+    "sets": {
+      "eval_6": {
+        "top1": 5,
+        "top3": 5,
+        "mrr": 0.8889,
+        "n": 6
+      },
+      "dev_H": {
+        "top1": 3,
+        "top3": 3,
+        "mrr": 0.6286,
+        "n": 5
+      },
+      "dev_N": {
+        "top1": 2,
+        "top3": 4,
+        "mrr": 0.7,
+        "n": 5
+      },
+      "dev_M": {
+        "top1": 3,
+        "top3": 4,
+        "mrr": 0.725,
+        "n": 5
+      },
+      "dev_P": {
+        "top1": 3,
+        "top3": 4,
+        "mrr": 0.6667,
+        "n": 5
+      },
+      "holdout_Q": {
+        "top1": 1,
+        "top3": 5,
+        "mrr": 0.5139,
+        "n": 6
+      },
+      "holdout_R_new": {
+        "top1": 7,
+        "top3": 7,
+        "mrr": 0.9062,
+        "n": 8
+      }
+    },
+    "set_roles": {
+      "eval_6": "개발",
+      "dev_H": "개발",
+      "dev_N": "개발(오염)",
+      "dev_M": "개발",
+      "dev_P": "개발",
+      "holdout_Q": "개발(이전홀드아웃)",
+      "holdout_R_new": "개발(비공개 R·튜닝금지)"
+    }
+  },
+  {
+    "label": "title_emb_rerank20",
+    "sec": 387.2,
+    "web_portability": {
+      "title_emb_rrf": true,
+      "auto_lexicon": false,
+      "manual_replace_off": false,
+      "rerank": true,
+      "rerank_candidates": "20",
+      "cf_rerank_substitute": "@cf/baai/bge-reranker-base (B 단계, Workers AI)"
+    },
+    "total": {
+      "top1": 22,
+      "top3": 32,
+      "mrr": 0.7083,
+      "n": 40
+    },
+    "sets": {
+      "eval_6": {
+        "top1": 4,
+        "top3": 5,
+        "mrr": 0.8056,
+        "n": 6
+      },
+      "dev_H": {
+        "top1": 3,
+        "top3": 4,
+        "mrr": 0.7,
+        "n": 5
+      },
+      "dev_N": {
+        "top1": 3,
+        "top3": 3,
+        "mrr": 0.75,
+        "n": 5
+      },
+      "dev_M": {
+        "top1": 2,
+        "top3": 4,
+        "mrr": 0.5667,
+        "n": 5
+      },
+      "dev_P": {
+        "top1": 2,
+        "top3": 4,
+        "mrr": 0.6,
+        "n": 5
+      },
+      "holdout_Q": {
+        "top1": 2,
+        "top3": 4,
+        "mrr": 0.5694,
+        "n": 6
+      },
+      "holdout_R_new": {
+        "top1": 6,
+        "top3": 8,
+        "mrr": 0.875,
+        "n": 8
+      }
+    },
+    "set_roles": {
+      "eval_6": "개발",
+      "dev_H": "개발",
+      "dev_N": "개발(오염)",
+      "dev_M": "개발",
+      "dev_P": "개발",
+      "holdout_Q": "개발(이전홀드아웃)",
+      "holdout_R_new": "개발(비공개 R·튜닝금지)"
+    }
+  }
+]

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>정보보호 법령 RAG 챗봇</title>
+<style>
+  :root { --bg:#0f172a; --card:#111c33; --line:#22314f; --text:#e5ecf6; --muted:#93a4c1; --accent:#4f8cff; --ok:#2fbf71; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Pretendard","Malgun Gothic",system-ui,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:20px 24px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:6px 0 0; color:var(--muted); font-size:13px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 24px 60px; }
+  .ask { display:flex; gap:8px; }
+  .ask textarea { flex:1; min-height:64px; resize:vertical; padding:12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--text); font-size:15px; font-family:inherit; }
+  .ask button { width:110px; border:0; border-radius:10px; background:var(--accent); color:#fff; font-size:15px; font-weight:600; cursor:pointer; }
+  .ask button:disabled { opacity:.5; cursor:default; }
+  .opts { display:flex; gap:18px; align-items:center; margin:10px 0 18px; color:var(--muted); font-size:13px; flex-wrap:wrap; }
+  .opts select { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:4px 6px; }
+  .examples { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:18px; }
+  .examples button { background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:5px 10px; font-size:12px; cursor:pointer; }
+  .grid { display:grid; grid-template-columns: 1.2fr 1fr; gap:16px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card h2 { margin:0 0 10px; font-size:15px; }
+  .status { color:var(--muted); font-size:13px; }
+  #answer { white-space:pre-wrap; line-height:1.65; font-size:14.5px; }
+  .hit { border-top:1px solid var(--line); padding:10px 0; }
+  .hit:first-of-type { border-top:0; }
+  .cite { font-size:13px; font-weight:600; }
+  .rank { display:inline-block; min-width:22px; color:var(--ok); }
+  .snip { color:var(--muted); font-size:12.5px; margin-top:4px; line-height:1.5; max-height:4.6em; overflow:hidden; }
+  .note { color:var(--muted); font-size:12px; margin-top:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>정보보호·개인정보 법령 RAG 챗봇</h1>
+  <p>법령·고시·가이드 40종(5,721개 조각)에서 근거를 찾아 로컬 AI가 답합니다. 외부 유료 API를 쓰지 않습니다.</p>
+</header>
+<main>
+  <div class="ask">
+    <textarea id="q" placeholder="예) 개인정보가 유출되면 정보주체에게 어떤 내용을 알려야 해?"></textarea>
+    <button id="go">질문하기</button>
+  </div>
+  <div class="opts">
+    <label><input type="checkbox" id="rerank" checked /> 재정렬(정확도↑, 조금 느림)</label>
+    <label>답변 모델 <select id="model"></select></label>
+    <span id="meta"></span>
+  </div>
+  <div class="examples" id="ex"></div>
+  <div class="grid">
+    <section class="card">
+      <h2>답변</h2>
+      <div id="answer" class="status">질문을 입력하세요.</div>
+    </section>
+    <section class="card">
+      <h2>근거 문서 (검색 상위 8)</h2>
+      <div id="hits" class="status">-</div>
+    </section>
+  </div>
+  <p class="note">작은 로컬 모델이라 답변 문장에 오류가 있을 수 있습니다. 반드시 오른쪽 근거 문서(문서번호·조문·쪽)를 함께 확인하세요.</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const examples = [
+  "개인정보가 유출되면 정보주체에게 어떤 내용을 알려야 해?",
+  "사무실에 CCTV를 설치하면 안내판에 뭘 적어야 해?",
+  "접속기록은 얼마 동안 보관해야 해?",
+  "개인정보 처리를 외부 업체에 맡길 때 계약서에 뭘 넣어야 해?",
+];
+examples.forEach(t => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => { $("q").value = t; ask(); }; $("ex").appendChild(b); });
+
+fetch("/api/models").then(r => r.json()).then(d => {
+  const list = d.models.length ? d.models : [d.default];
+  list.forEach(m => { const o = document.createElement("option"); o.value = m; o.textContent = m; if (m === d.default) o.selected = true; $("model").appendChild(o); });
+});
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok || d.error) throw new Error(d.error || r.statusText);
+  return d;
+}
+
+async function ask() {
+  const query = $("q").value.trim();
+  if (!query) return;
+  const rerank = $("rerank").checked, model = $("model").value;
+  $("go").disabled = true;
+  $("hits").className = "status"; $("hits").textContent = "근거 검색 중...";
+  $("answer").className = "status"; $("answer").textContent = "근거를 먼저 찾고 있어요...";
+  $("meta").textContent = "";
+  try {
+    const s = await post("/api/search", { query, rerank });
+    $("hits").className = "";
+    $("hits").innerHTML = s.hits.map(h => `
+      <div class="hit"><div class="cite"><span class="rank">${h.rank}</span>[${esc(h.doc_no)} · ${esc(h.title)} · ${esc(h.article_no)} · ${esc(h.page)}]</div>
+      <div class="snip">${esc(h.snippet)}</div></div>`).join("") || "문서에서 찾지 못함";
+    $("meta").textContent = `검색 ${s.sec}초`;
+    $("answer").textContent = `로컬 AI(${model})가 답변을 작성 중이에요... (보통 1~2분)`;
+    const a = await post("/api/answer", { query, rerank, model });
+    $("answer").className = ""; $("answer").textContent = a.answer;
+    $("meta").textContent = `검색 ${s.sec}초 · 전체 ${a.sec}초 · ${a.model || model}`;
+  } catch (e) {
+    $("answer").className = "status"; $("answer").textContent = "오류: " + e.message;
+  } finally { $("go").disabled = false; }
+}
+$("go").onclick = ask;
+$("q").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) ask(); });
+</script>
+</body>
+</html>

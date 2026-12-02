@@ -40,12 +40,29 @@ GUIDE_OPERATIONAL = re.compile(
 )
 
 
+def _flag(name: str) -> bool:
+    return os.environ.get(name, "").lower() in ("1", "true", "yes")
+
+
+def _title_emb_rrf_enabled() -> bool:
+    """Phase A 채택: 기본 켜짐. 끄려면 SECURITY_RAG_TITLE_EMB_RRF=0."""
+    v = os.environ.get("SECURITY_RAG_TITLE_EMB_RRF", "1")
+    return v.lower() not in ("0", "false", "no")
+
+
 def load_replacements() -> dict[str, str]:
     path = ROOT / "src/query_replacements.json"
-    base = json.loads(path.read_text(encoding="utf-8"))
-    colloquial = ROOT / "src/legal_colloquial.json"
-    if colloquial.exists():
-        base = {**base, **json.loads(colloquial.read_text(encoding="utf-8"))}
+    base: dict[str, str] = {}
+    if not _flag("SECURITY_RAG_DISABLE_MANUAL_REPLACE"):
+        base = json.loads(path.read_text(encoding="utf-8"))
+        for fname in ("legal_colloquial.json", "legal_colloquial_manual.json"):
+            p = ROOT / "src" / fname
+            if p.exists():
+                base = {**base, **json.loads(p.read_text(encoding="utf-8"))}
+    if _flag("SECURITY_RAG_AUTO_LEXICON"):
+        auto = ROOT / "src/auto_lexicon.json"
+        if auto.exists():
+            base = {**base, **json.loads(auto.read_text(encoding="utf-8"))}
     return base
 
 
@@ -295,6 +312,60 @@ class HybridSearcher:
             return 0.0
         return inter / max(1.0, len(qtok) ** 0.5)
 
+    def _title_field_text(self, chunk: dict) -> str:
+        parts = [
+            chunk.get("article_no") or "",
+            chunk.get("article_heading") or extract_article_heading(chunk.get("text") or ""),
+            chunk.get("section_path") or "",
+            chunk.get("item_code") or "",
+            (chunk.get("title") or "")[:80],
+        ]
+        return " ".join(p for p in parts if p).strip()
+
+    def _title_embedding_rrf(
+        self, query: str, include_finance: bool, seeds: list[str], top_k: int = 14
+    ) -> list[str]:
+        """① bge-m3 질문↔제목 필드 코사인 유사도 RRF 축."""
+        if not _title_emb_rrf_enabled():
+            return []
+        by_id = self.chunks_by_id()
+        allowed = self._allowed_ids(include_finance)
+        cand: list[str] = []
+        seen: set[str] = set()
+        for cid in seeds:
+            if cid not in seen:
+                seen.add(cid)
+                cand.append(cid)
+        extra: list[str] = []
+        for cid, c in by_id.items():
+            if allowed is not None and cid not in allowed:
+                continue
+            if len(extra) >= 120:
+                break
+            if c.get("doc_type") not in ("법령", "규정", "가이드", "안내서"):
+                continue
+            title = self._title_field_text(c)
+            if title:
+                extra.append(cid)
+        pool = []
+        for cid in cand + extra:
+            if cid not in pool:
+                pool.append(cid)
+            if len(pool) >= 48:
+                break
+        if not pool:
+            return []
+        model = _embedder()
+        qv = model.encode(
+            [apply_replacements(query)],
+            normalize_embeddings=True,
+        )[0]
+        titles = [self._title_field_text(by_id[cid])[:512] for cid in pool]
+        tv = model.encode(titles, normalize_embeddings=True)
+        scored = [(pool[i], float(np.dot(qv, tv[i]))) for i in range(len(pool))]
+        scored.sort(key=lambda x: -x[1])
+        return [cid for cid, _ in scored[:top_k]]
+
     def _law_heading_similarity_rrf(
         self, query: str, include_finance: bool, top_k: int = 14
     ) -> list[str]:
@@ -423,6 +494,13 @@ class HybridSearcher:
             if head_sim:
                 rank_lists.append(head_sim)
                 weights.append(2.1)
+            seed_ids = []
+            if rank_lists:
+                seed_ids = rank_lists[0][:15] + (rank_lists[1][:15] if len(rank_lists) > 1 else [])
+            title_emb = self._title_embedding_rrf(query, include_finance, seed_ids)
+            if title_emb:
+                rank_lists.append(title_emb)
+                weights.append(2.0)
 
         fused = self.rrf(rank_lists, weights)
         by_id = self.chunks_by_id()

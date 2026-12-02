@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -35,6 +34,16 @@ def hit_matches(expect: dict, hit: dict, chunk: dict) -> bool:
     return False
 
 
+def mrr_for_question(hits: list[dict], expect: list[dict], by_id: dict) -> float:
+    """복수 expect 중 하나라도 맞으면 해당 rank의 역수."""
+    for rank, h in enumerate(hits, start=1):
+        cid = h["chunk_id"]
+        chunk = by_id[cid]
+        if any(hit_matches(exp, h, chunk) for exp in expect):
+            return 1.0 / rank
+    return 0.0
+
+
 def score_question(
     searcher: HybridSearcher,
     q: dict,
@@ -44,7 +53,6 @@ def score_question(
     finance = q.get("finance", False) or detect_finance(query, None)
     hits = searcher.search(query, mode=mode, include_finance=finance, top_k=8)
     by_id = searcher.chunks_by_id()
-  # top 8 for report; grade top 3
     top3 = hits[:3]
     top8 = hits
     expect = q.get("expect") or []
@@ -56,8 +64,7 @@ def score_question(
                 matched_rank.setdefault(exp["doc_no"], str(h["rank"]))
                 break
     all_top3 = all(
-        any(hit_matches(exp, h, by_id[h["chunk_id"]]) for h in top3)
-        for exp in expect
+        any(hit_matches(exp, h, by_id[h["chunk_id"]]) for h in top3) for exp in expect
     )
     rank1 = bool(hits) and any(
         hit_matches(exp, hits[0], by_id[hits[0]["chunk_id"]]) for exp in expect
@@ -70,6 +77,7 @@ def score_question(
         "finance": finance,
         "top3_ok": all_top3,
         "rank1_ok": rank1,
+        "mrr": mrr_for_question(hits, expect, by_id),
         "matched_ranks": matched_rank,
         "hits_top8": top8,
     }
@@ -87,6 +95,7 @@ def run_all(searcher: HybridSearcher, questions: list[dict]) -> dict:
         summary[mode] = {
             "top3_all": sum(1 for r in sub if r["top3_ok"]),
             "rank1_count": sum(1 for r in sub if r["rank1_ok"]),
+            "mrr_mean": sum(r["mrr"] for r in sub) / max(1, len(sub)),
             "n": len(sub),
         }
     return {"rows": rows, "summary": summary}
@@ -94,13 +103,13 @@ def run_all(searcher: HybridSearcher, questions: list[dict]) -> dict:
 
 def print_markdown_table(summary: dict) -> str:
     lines = [
-        "| mode | top3 pass (6문항) | rank1 (≥3 목표) |",
-        "|------|-------------------|-----------------|",
+        "| mode | top3 pass | rank1 | MRR |",
+        "|------|-----------|-------|-----|",
     ]
     for mode in ("vector", "bm25", "hybrid"):
         s = summary[mode]
         lines.append(
-            f"| {mode} | {s['top3_all']}/{s['n']} | {s['rank1_count']}/{s['n']} |"
+            f"| {mode} | {s['top3_all']}/{s['n']} | {s['rank1_count']}/{s['n']} | {s['mrr_mean']:.3f} |"
         )
     return "\n".join(lines)
 

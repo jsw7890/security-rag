@@ -64,6 +64,16 @@ def draft_without_llm(query: str, hits: list[dict]) -> str:
     )
 
 
+def format_sources(hits: list[dict], n: int = 3) -> str:
+    """LLM이 인용을 빠뜨려도 검색 근거를 항상 붙인다(소형 모델 대비)."""
+    lines = ["### 근거 문서 (검색 상위)"]
+    for h in hits[:n]:
+        lines.append(
+            f"- [{h['doc_no']} · {h['title']} · {h.get('article_no','')} · {h.get('page','')}]"
+        )
+    return "\n".join(lines)
+
+
 def answer(query: str, *, mode: str = "hybrid", model: str = "qwen2.5:3b") -> str:
     searcher = HybridSearcher()
     finance = detect_finance(query, None)
@@ -74,7 +84,7 @@ def answer(query: str, *, mode: str = "hybrid", model: str = "qwen2.5:3b") -> st
     ctx = format_context(hits, by_id)
     user = f"{SYSTEM_PROMPT}\n\n## 질문\n{query}\n\n## 검색 청크\n{ctx}\n\n## 답변"
     if ollama_available():
-        return generate_ollama(model, user)
+        return generate_ollama(model, user) + "\n\n" + format_sources(hits)
     return draft_without_llm(query, [{**h, "text_preview": by_id[h["chunk_id"]].get("text", "")[:120]} for h in hits])
 
 
