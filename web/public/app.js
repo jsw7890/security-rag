@@ -77,7 +77,7 @@
   q.addEventListener("input", autosize);
   window.addEventListener("resize", autosize);
   q.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       form.requestSubmit();
     }
@@ -165,6 +165,7 @@
       if (el) {
         el.classList.add("open", "flash");
         el.querySelector(".more").textContent = "접기";
+        el.querySelector(".more").setAttribute("aria-expanded", "true");
         el.scrollIntoView({ behavior: "smooth", block: "start" });
         setTimeout(() => el.classList.remove("flash"), 1400);
       }
@@ -182,7 +183,8 @@
 
   function showEmpty(icon, title, desc) {
     const el = $("#emptyCard");
-    el.innerHTML = `<div class="em-ic" aria-hidden="true">${icon}</div><h3>${esc(title)}</h3><p>${esc(desc)}</p>`;
+    el.innerHTML = `<div class="em-ic" aria-hidden="true">${icon}</div><h3>${esc(title)}</h3><p>${esc(desc)}</p><p style="margin-top:14px"><button type="button" class="ghost-btn" id="againBtn2">다른 질문하기</button></p>`;
+    el.querySelector("#againBtn2").addEventListener("click", () => $("#againBtn").click());
     el.hidden = false;
   }
 
@@ -229,11 +231,6 @@
       renderSources(data.hits, data.meta?.terms);
       $("#srcMeta").textContent = `관련도 순 ${data.hits.length}개 · 원문 우선`;
       $("#sourcesWrap").hidden = false;
-      try {
-        const u = new URL(location.href);
-        u.searchParams.set("q", query);
-        history.replaceState(null, "", u);
-      } catch {}
     } catch {
       progress(false);
       showEmpty("📡", "연결이 불안정해요", "네트워크 상태를 확인한 뒤 다시 시도해 주세요.");

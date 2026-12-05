@@ -241,14 +241,29 @@ export async function search(env: Env, query: string, opts: SearchOpts = {}) {
   const hits = topIds
     .filter((r) => byId.has(r.chunk_id))
     .map((r) => ({ ...(byId.get(r.chunk_id) as Chunk), score: r.score, vec_rank: r.vec_rank, kw_rank: r.kw_rank, sim: r.sim }));
+  const seen = new Set<string>();
+  const uniq = hits.filter((h) => {
+    const k = h.doc_no + "|" + cleanBody(h.body_text).slice(0, 100);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  hits.length = 0;
+  hits.push(...uniq);
   const topSim = vec.length ? vec[0].sim : 0;
   return { hits, terms, normalized, includeFinance, topSim, ms: Date.now() - t0 };
 }
 
 // ---------- 답변 ----------
 
+// 일부 가이드 문서는 조문 번호 자리에 문장 조각이 들어 있어, 짧은 번호형 값만 표시한다
+function shortArt(a?: string): string {
+  const s = (a ?? "").replace(/\s+/g, " ").trim();
+  return s.length > 0 && s.length <= 22 ? s : "";
+}
+
 function citeLabel(h: Chunk): string {
-  const art = h.article_no ? h.article_no.replace(/\s+/g, " ").slice(0, 40) : "";
+  const art = shortArt(h.article_no);
   const page = h.page_label ? `${h.page_label}쪽` : h.page_number != null ? `PDF ${h.page_number}쪽` : "";
   return [h.title, art, page].filter(Boolean).join(" · ");
 }
@@ -265,12 +280,16 @@ const SYSTEM_PROMPT = `너는 한국 정보보호·개인정보보호 공식 문
 - 문장 끝에 사용한 근거 번호를 [1], [2]처럼 붙인다. 번호는 [근거]의 번호만 쓴다.
 - 법령 조문 번호(예: 제30조)가 근거에 있으면 함께 밝힌다.
 - 근거로 답할 수 없으면 "제공된 문서에서 근거를 찾지 못했습니다."라고만 쓴다.
+- 근거 원문이 "권고", "예시", "~할 수 있다"라고 쓰면 의무("해야 한다")로 바꾸지 말고 그대로 쓴다.
+- 근거에 항목이 여러 개 나열되어 있으면 빠뜨리지 말고 모두 쓴다(최대 8개).
+- 질문에 조건이 있는 규정(대상, 예외, 전제 조건)이면 그 조건을 먼저 밝힌다.
+- 근거에 서로 다른 기준이 있으면 하나만 고르지 말고 구분해서 쓴다.
 - 인사말, 면책 문구, 마크다운 제목(#)은 쓰지 않는다.`;
 
 async function answer(env: Env, query: string, hits: Chunk[], model?: string) {
   const ctx = hits
     .slice(0, 6)
-    .map((h, i) => `[${i + 1}] ${citeLabel(h)}\n${cleanBody(h.body_text).slice(0, 900)}`)
+    .map((h, i) => `[${i + 1}] ${citeLabel(h)}\n${cleanBody(h.body_text).slice(0, 1500)}`)
     .join("\n\n");
   const m = model || env.LLM_MODEL || "@cf/mistralai/mistral-small-3.1-24b-instruct";
   const out = (await env.AI.run(m as any, {
@@ -351,8 +370,8 @@ function publicHit(h: Chunk) {
     title: h.title,
     doc_type: h.doc_type,
     source_priority: h.source_priority,
-    article_no: h.article_no,
-    article_heading: h.article_heading,
+    article_no: shortArt(h.article_no),
+    article_heading: (h.article_heading ?? "").slice(0, 40),
     page_label: h.page_label,
     page_number: h.page_number,
     cite: citeLabel(h),

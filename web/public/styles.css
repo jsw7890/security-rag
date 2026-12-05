@@ -88,7 +88,7 @@ body.has-result .chips-wrap { display: none; }
 .answer-body ul { margin: 6px 0 6px; padding-left: 0; list-style: none; }
 .answer-body li { position: relative; padding-left: 16px; margin: 7px 0; }
 .answer-body li::before { content: ""; position: absolute; left: 3px; top: .72em; width: 5px; height: 5px; border-radius: 50%; background: var(--brand); }
-.cite { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin: 0 1px; padding: 0 5px; border: 0; border-radius: 6px; background: var(--brand-50); color: var(--brand-d); font-size: 12px; font-weight: 700; line-height: 1; vertical-align: 2px; cursor: pointer; }
+.cite { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin: 0 1px; padding: 0 5px; border: 0; border-radius: 6px; background: var(--brand-50); color: var(--brand-d); font-size: 12px; font-weight: 700; line-height: 1; vertical-align: 2px; cursor: pointer; }
 .cite:hover { background: var(--brand); color: #fff; }
 .art { font-weight: 700; color: #02844f; }
 .note { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--text-3); }
