@@ -130,7 +130,12 @@ const FINANCE_RE = /(전자금융|금융회사|금융기관|금융권|은행|카
 // ---------- 외부 호출 ----------
 
 async function embed(env: Env, text: string): Promise<number[]> {
-  const res = (await env.AI.run("@cf/baai/bge-m3" as any, { text: [text.slice(0, 1000)] } as any)) as any;
+  let res: any;
+  try {
+    res = await env.AI.run("@cf/baai/bge-m3" as any, { text: [text.slice(0, 1000)] } as any);
+  } catch (e) {
+    throw new Error("embedding_failed: " + String(e).slice(0, 80));
+  }
   const row = res?.data?.[0] ?? (Array.isArray(res) ? res[0] : undefined);
   if (!row) throw new Error("embedding_failed");
   return row as number[];
@@ -293,6 +298,7 @@ function json(data: unknown, status = 200, extra: Record<string, string> = {}): 
 }
 
 async function readQuery(req: Request): Promise<string | null> {
+  if (Number(req.headers.get("Content-Length") || 0) > 4096) return null;
   try {
     const body = (await req.json()) as { query?: unknown };
     if (typeof body.query !== "string") return null;
@@ -304,16 +310,31 @@ async function readQuery(req: Request): Promise<string | null> {
   }
 }
 
+async function sha(s: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("sr1:" + s));
+  return [...new Uint8Array(buf)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
 async function allow(env: Env, req: Request): Promise<boolean> {
-  const ip = req.headers.get("CF-Connecting-IP") || "anon";
+  const raw = req.headers.get("CF-Connecting-IP") || "anon";
+  // IPv6는 /64로 묶고, 저장 전 SHA-256 해시(원문 IP는 DB에 남기지 않음)
+  const ip = await sha(raw.includes(":") ? raw.split(":").slice(0, 4).join(":") : raw);
   try {
     return await rpc<boolean>(env, "check_and_inc_rate", {
       p_ip: ip,
       p_daily_limit: parseInt(env.DAILY_QUERY_LIMIT || "40", 10),
       p_per_minute_limit: parseInt(env.MINUTE_QUERY_LIMIT || "6", 10),
     });
-  } catch {
-    return true; // 한도 테이블 장애 시 서비스는 유지
+  } catch (e) {
+    console.error("rate_limit_check_failed", String(e)); // 장애 시 서비스는 유지(fail-open)하되 로그를 남김
+    return true;
   }
 }
 
@@ -351,7 +372,7 @@ async function handleAsk(req: Request, env: Env, withAnswer: boolean): Promise<R
     s = await search(env, q, DEFAULT_OPTS);
   } catch (e) {
     const msg = String(e);
-    if (msg.includes("embedding")) {
+    if (msg.includes("embedding") || msg.includes("AiError") || msg.includes("neuron")) {
       return json({ error: "ai_quota", message: "무료 AI 사용량을 모두 썼어요. 내일(오전 9시 이후) 다시 시도해 주세요." }, 503);
     }
     return json({ error: "search_failed", message: "검색 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요." }, 500);
@@ -383,13 +404,19 @@ async function handleAsk(req: Request, env: Env, withAnswer: boolean): Promise<R
 
 async function handleEval(req: Request, env: Env): Promise<Response> {
   const token = env.EVAL_TOKEN || env.EVAL_API_TOKEN;
-  if (!token || req.headers.get("Authorization") !== `Bearer ${token}`) return json({ error: "unauthorized" }, 401);
-  const body = (await req.json()) as {
+  if (!token || !safeEqual(req.headers.get("Authorization") || "", `Bearer ${token}`)) return json({ error: "unauthorized" }, 401);
+  let body: {
     questions: { id: string; query: string }[];
     opts?: SearchOpts;
     answer_model?: string;
     with_answer?: boolean;
   };
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: "bad_request" }, 400);
+  }
+  if (!Array.isArray(body.questions)) return json({ error: "bad_request" }, 400);
   const out: unknown[] = [];
   for (const item of body.questions.slice(0, 12)) {
     const t = Date.now();
@@ -415,7 +442,7 @@ async function handleEval(req: Request, env: Env): Promise<Response> {
         })),
       });
     } catch (e) {
-      out.push({ id: item.id, error: String(e) });
+      out.push({ id: item.id, error: "failed" });
     }
   }
   return json(out);
@@ -441,14 +468,7 @@ export default {
     }
     if (url.pathname === "/api/health") return json({ ok: true });
     if (url.pathname.startsWith("/api/")) return json({ error: "not_found" }, 404);
-    const res = await env.ASSETS.fetch(req);
-    const h = new Headers(res.headers);
-    for (const [k, v] of Object.entries(SECURITY_HEADERS)) h.set(k, v);
-    h.set(
-      "Content-Security-Policy",
-      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'",
-    );
-    return new Response(res.body, { status: res.status, headers: h });
+    return env.ASSETS.fetch(req); // 정적 파일 보안 헤더는 public/_headers에서 설정
   },
   async scheduled(_e: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     // Supabase 무료 프로젝트 7일 무활동 일시정지 방지
