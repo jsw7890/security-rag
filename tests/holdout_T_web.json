@@ -1,0 +1,15 @@
+{
+  "note": "웹 버전용 새 홀드아웃 T세트. 2026-12-05 17:30 KST, 웹 검색 튜닝 시작 전에 작성. 튜닝에 쓰지 않고 최종 동결 후 1회만 실행. 판정: expect 중 하나라도 상위 3 안이면 O (any).",
+  "questions": [
+    {"id": "T1", "query": "개인정보는 필요한 만큼만 모아야 한다는 원칙이 법에 있어?", "expect": [{"doc_no": "29", "article_patterns": ["제16조", "제3조"]}]},
+    {"id": "T2", "query": "광고 문자를 보내려면 미리 받는 사람 동의를 받아야 해?", "expect": [{"doc_no": "31", "article_patterns": ["제50조"]}, {"doc_no": "24", "article_patterns": []}]},
+    {"id": "T3", "query": "정보보호최고책임자(CISO)는 어떤 회사가 지정하고 신고해야 해?", "expect": [{"doc_no": "31", "article_patterns": ["제45조의3"]}, {"doc_no": "32", "article_patterns": []}, {"doc_no": "35", "article_patterns": ["제36조의7"]}]},
+    {"id": "T4", "query": "ISMS-P에서 정보자산을 식별하고 분류하는 기준 항목은?", "expect": [{"doc_no": "11", "article_patterns": ["1.2.1"]}]},
+    {"id": "T5", "query": "소프트웨어 구성요소 명세서(SBOM)는 왜 만들어야 해?", "expect": [{"doc_no": "23", "article_patterns": []}]},
+    {"id": "T6", "query": "생성형 AI를 학습시킬 때 공개된 개인정보를 써도 돼?", "expect": [{"doc_no": "01", "article_patterns": []}]},
+    {"id": "T7", "query": "홈페이지 게시판에 개인정보가 노출되지 않게 하려면 뭘 점검해?", "expect": [{"doc_no": "28", "article_patterns": []}]},
+    {"id": "T8", "query": "개인정보 손해배상 보험이나 준비금은 어떤 회사가 갖춰야 해?", "expect": [{"doc_no": "27", "article_patterns": []}, {"doc_no": "29", "article_patterns": ["제39조의7"]}, {"doc_no": "30", "article_patterns": ["제48조의7"]}]},
+    {"id": "T9", "query": "AI가 자동으로 내린 결정에 대해 설명을 요구하거나 거부할 수 있어?", "expect": [{"doc_no": "34", "article_patterns": []}, {"doc_no": "29", "article_patterns": ["제37조의2"]}]},
+    {"id": "T10", "query": "금융회사가 내부 업무에 SaaS를 쓰려면 망분리 예외를 어떻게 받아?", "expect": [{"doc_no": "44", "article_patterns": []}, {"doc_no": "41", "article_patterns": ["별표 7"]}, {"doc_no": "43", "article_patterns": []}]}
+  ]
+}

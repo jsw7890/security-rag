@@ -8,3 +8,7 @@ __pycache__/
 .pytest_cache/
 web/node_modules/
 web/dist/
+
+.dev.vars
+.env*
+web/.wrangler/

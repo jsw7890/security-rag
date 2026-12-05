@@ -1,26 +1,27 @@
 name = "security-rag"
 main = "worker/index.ts"
 compatibility_date = "2024-12-02"
+workers_dev = true
 
-# 비밀값은 wrangler에 넣지 않음 — Cloudflare 대시보드에서 등록
-# SUPABASE_SERVICE_ROLE_KEY, EVAL_API_TOKEN, (선택) LLM 모델 override
-
+# 비밀값은 wrangler에 넣지 않음 (Cloudflare 대시보드 비밀): SUPABASE_SERVICE_ROLE_KEY, EVAL_TOKEN
 [vars]
 SUPABASE_URL = "https://zcumubbyxaovoxzndkoq.supabase.co"
-RERANK_ENABLED = "1"
-LLM_MODEL = "@cf/google/gemma-3-26b-it"
+LLM_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
 DAILY_QUERY_LIMIT = "40"
+MINUTE_QUERY_LIMIT = "6"
 
 [ai]
 binding = "AI"
 
-[[kv_namespaces]]
-binding = "RATE_KV"
-id = "00000000000000000000000000000000"
-
 [assets]
-directory = "./dist"
+directory = "./public"
 binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
 
+# KST 03:00 Supabase 무활동 일시정지 방지 호출
 [triggers]
 crons = ["0 18 * * *"]
+
+[observability]
+enabled = true
