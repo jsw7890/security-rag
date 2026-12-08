@@ -397,7 +397,8 @@ async function handleAsk(req: Request, env: Env, withAnswer: boolean): Promise<R
     return json({ error: "search_failed", message: "검색 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요." }, 500);
   }
   const outOfScope = s.topSim < NOT_FOUND_SIM;
-  const hits = s.hits.map(publicHit);
+  // 화면에 보여 주는 근거는 LLM이 실제로 읽은 상위 6개와 같게 맞춘다(안내 문구의 "근거 N개"와 일치)
+  const hits = (withAnswer ? s.hits.slice(0, 6) : s.hits).map(publicHit);
   let ans = "";
   let model = "";
   let answerError = "";
