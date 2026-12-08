@@ -1,5 +1,5 @@
 // 정보보호 RAG 웹 Worker (2026-12-05 v2)
-// 흐름: 질문 → 질문 정리(구어 치환·조사 제거) → [벡터 검색 + 키워드 검색] → RRF 결합 → 근거 8개 → LLM 답변(근거 번호 인용)
+// 흐름: 질문 → 질문 정리(구어 치환·조사 제거) → [벡터 검색 + 키워드 검색] → RRF 결합 → 상위 6개 근거 → LLM 답변(근거 번호 인용, 화면 표시도 6개)
 // 비밀값(SUPABASE_SERVICE_ROLE_KEY, EVAL_TOKEN)은 Cloudflare 대시보드 비밀로만 둔다.
 
 export interface Env {
