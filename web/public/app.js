@@ -223,7 +223,7 @@
       if (data.answer) {
         lastAnswer = data.answer;
         $("#answerBody").innerHTML = renderAnswer(data.answer, data.hits.length);
-        $("#answerMeta").textContent = `${secs}초 · 근거 ${Math.min(6, data.hits.length)}개 참고`;
+        $("#answerMeta").textContent = `${secs}초 · 근거 ${data.hits.length}개 참고`;
         $("#answerCard").hidden = false;
       } else if (data.answer_error) {
         showEmpty("💡", "AI 요약은 잠시 쉬고 있어요", data.answer_error);
@@ -231,6 +231,9 @@
       renderSources(data.hits, data.meta?.terms);
       $("#srcMeta").textContent = `관련도 순 ${data.hits.length}개 · 원문 우선`;
       $("#sourcesWrap").hidden = false;
+      q.value = ""; /* 답변이 나오면 입력창 비우기 */
+      autosize();
+      if ($("#qLen")) $("#qLen").textContent = "0";
     } catch {
       progress(false);
       showEmpty("📡", "연결이 불안정해요", "네트워크 상태를 확인한 뒤 다시 시도해 주세요.");
