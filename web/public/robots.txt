@@ -1,2 +1,4 @@
 User-agent: *
-Disallow: /
+Allow: /
+
+Sitemap: https://security-rag.hiteal.workers.dev/sitemap.xml
